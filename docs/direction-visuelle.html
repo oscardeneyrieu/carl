@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carl : direction visuelle (étape 0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ui: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    --read: "Literata", Georgia, serif;
+  }
+  .light {
+    --bg: #F6F0E3; --surface: #FFFBF3; --sunken: #ECE3D1; --sep: #DCD2BE;
+    --text: #24292C; --text2: #5A6164;
+    --accent: #F2600F; --onAccent: #24292C; --accentText: #AD4300; --highlight: rgba(242, 96, 15, 0.22);
+    --known: #2E7350; --onKnown: #FFFFFF; --knownSoft: #DCEADF;
+    --danger: #B3261E;
+    --shadow: 0 1px 2px rgba(36, 41, 44, 0.06), 0 6px 16px rgba(36, 41, 44, 0.07);
+  }
+  .dark {
+    --bg: #22272A; --surface: #2C3236; --sunken: #1A1E20; --sep: #3D4549;
+    --text: #EEE9DE; --text2: #A8AEB1;
+    --accent: #FF7A2E; --onAccent: #22272A; --accentText: #FF8F4D; --highlight: rgba(255, 122, 46, 0.26);
+    --known: #6CC896; --onKnown: #14301F; --knownSoft: #24392D;
+    --danger: #F2B8B5;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--ui); background: #E9E4D8; color: #24292C; }
+  .doc { max-width: 1120px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-family: var(--read); font-weight: 600; font-size: 40px; line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-family: var(--read); font-weight: 600; font-size: 26px; margin: 56px 0 8px; }
+  .lead { font-size: 18px; line-height: 1.55; max-width: 68ch; color: #3E4548; margin: 0; }
+  p.note { font-size: 15px; line-height: 1.5; max-width: 72ch; color: #4A5154; }
+
+  /* Palette */
+  .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 16px; }
+  .swatch-set { border-radius: 16px; padding: 16px; display: grid; gap: 8px; background: var(--bg); color: var(--text); }
+  .swatch-set h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .sw { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; font-size: 14px; }
+  .sw i { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--sep); }
+  .sw code { font-family: var(--ui); font-variant-numeric: tabular-nums; color: var(--text2); }
+  .topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .topic-pair { display: flex; border-radius: 8px; overflow: hidden; font-size: 12px; }
+  .topic-pair span { padding: 8px 10px; color: #fff; }
+  .topic-pair span + span { color: #14181A; }
+
+  /* Type specimen */
+  .type { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+  .type > div { background: #F6F0E3; border-radius: 16px; padding: 24px; }
+  .type .name { font-size: 15px; color: #5A6164; margin: 0 0 12px; }
+  .type .big-read { font-family: var(--read); font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+  .type .big-ui { font-family: var(--ui); font-weight: 700; font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+  .ramp { display: grid; gap: 6px; font-size: 14px; color: #3E4548; }
+
+  /* Phones */
+  .phones { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 24px; justify-content: center; }
+  .phone { width: 375px; border-radius: 44px; padding: 12px; background: #15181A; }
+  .screen { border-radius: 34px; overflow: hidden; background: var(--bg); color: var(--text); padding: 56px 16px 24px; display: grid; gap: 24px; }
+  .screen h4 { font-size: 13px; font-weight: 600; color: var(--text2); margin: 0 0 8px; }
+  .large-title { font-family: var(--read); font-weight: 600; font-size: 32px; line-height: 1.15; margin: 0; }
+
+  .btn { font-family: var(--ui); font-size: 17px; font-weight: 600; border: 0; border-radius: 12px; min-height: 50px; padding: 0 20px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 3px solid var(--accentText); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); color: var(--onAccent); }
+  .btn.secondary { background: var(--sunken); color: var(--text); }
+  .btn.ghost { background: transparent; color: var(--accentText); padding: 0 8px; }
+  .btn.known { background: var(--known); color: var(--onKnown); }
+  .btn.unknown { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--sep); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row.split > * { flex: 1; padding: 0 10px; }
+
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .progress { height: 10px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+  .progress b { display: block; height: 100%; width: 42%; border-radius: 99px; background: var(--accent); }
+
+  /* Fiche (QuestionCard) */
+  .card-wrap { perspective: 1200px; }
+  .card { position: relative; min-height: 220px; transform-style: preserve-3d; transition: transform 300ms cubic-bezier(0.77, 0, 0.175, 1); cursor: pointer; }
+  .card.flipped { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 20px 20px 32px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--sep); }
+  .dark .face { border-color: var(--sep); }
+  .face::before { content: ""; position: absolute; left: 18px; top: 16px; bottom: 16px; width: 2px; border-radius: 2px; background: var(--accent); }
+  .face.back { transform: rotateY(180deg); }
+  .face .meta { font-size: 13px; color: var(--text2); }
+  .face .q { font-family: var(--read); font-size: 21px; line-height: 1.35; font-weight: 600; margin: 0; }
+  .face .a { font-family: var(--read); font-size: 17px; line-height: 1.55; margin: 0; }
+  .face .hint { margin-top: auto; font-size: 15px; color: var(--accentText); font-weight: 600; }
+
+  .reading { font-family: var(--read); font-size: 18px; line-height: 1.6; margin: 0; }
+  .reading mark { background: var(--highlight); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .reading-title { font-family: var(--read); font-weight: 600; font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+
+  .list { background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--sep); }
+  .li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; }
+  .li + .li { border-top: 1px solid var(--sep); }
+  .li .dot { width: 12px; height: 12px; border-radius: 99px; }
+  .li .t { font-size: 17px; }
+  .li .s { font-size: 13px; color: var(--text2); }
+  .li .c { font-size: 15px; color: var(--text2); font-variant-numeric: tabular-nums; }
+
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 99px; font-size: 15px; font-weight: 600; background: var(--surface); border: 1px solid var(--sep); }
+  .chip i { width: 10px; height: 10px; border-radius: 99px; }
+  .chip.selected { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .empty { text-align: center; padding: 24px 16px; display: grid; gap: 8px; justify-items: center; }
+  .empty .glyph { width: 56px; height: 56px; border-radius: 99px; background: var(--sunken); display: grid; place-items: center; }
+  .empty .glyph svg { width: 26px; height: 26px; stroke: var(--text2); }
+  .empty .t { font-family: var(--read); font-weight: 600; font-size: 20px; margin: 0; }
+  .empty .s { font-size: 15px; color: var(--text2); margin: 0; max-width: 28ch; line-height: 1.45; }
+
+  .header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; }
+  .header .back { color: var(--accentText); font-size: 28px; line-height: 1; }
+  .header .title { text-align: center; font-size: 17px; font-weight: 600; }
+
+  @media (max-width: 760px) { .type { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Carl : graphite et surligneur</h1>
+  <p class="lead">Le carnet d'étude, pas l'appli de productivité. Le papier crème pour lire longtemps, le gris anthracite d'une mine de crayon pour le texte et le mode sombre, et un seul orange vif, celui du surligneur : il marque ce qui compte (l'action, la progression, le passage à retenir). Le vert sapin répond à l'orange : c'est la couleur de « Je savais » et de ce qui est acquis.</p>
+
+  <h2>Palette</h2>
+  <p class="note">Chaque couleur de texte passe le contraste AA (4,5:1) sur son fond, dans les deux modes. Le texte des boutons orange est en anthracite, pas en blanc : c'est plus lisible (4,5 à 5,8:1) et plus singulier. L'orange ne sert jamais de couleur de sujet, pour rester réservé aux actions.</p>
+  <div class="palette">
+    <div class="swatch-set light">
+      <h3>Mode clair</h3>
+      <div class="sw"><i style="background:#F6F0E3"></i>Papier (fond)<code>#F6F0E3</code></div>
+      <div class="sw"><i style="background:#FFFBF3"></i>Fiche (surface)<code>#FFFBF3</code></div>
+      <div class="sw"><i style="background:#ECE3D1"></i>Creux (piste, bouton secondaire)<code>#ECE3D1</code></div>
+      <div class="sw"><i style="background:#DCD2BE"></i>Trait (séparateurs)<code>#DCD2BE</code></div>
+      <div class="sw"><i style="background:#24292C"></i>Graphite (texte)<code>#24292C</code></div>
+      <div class="sw"><i style="background:#5A6164"></i>Graphite clair (texte secondaire)<code>#5A6164</code></div>
+      <div class="sw"><i style="background:#F2600F"></i>Surligneur (accent)<code>#F2600F</code></div>
+      <div class="sw"><i style="background:#AD4300"></i>Surligneur texte (liens)<code>#AD4300</code></div>
+      <div class="sw"><i style="background:#2E7350"></i>Sapin (acquis, « Je savais »)<code>#2E7350</code></div>
+      <div class="sw"><i style="background:#B3261E"></i>Suppression<code>#B3261E</code></div>
+    </div>
+    <div class="swatch-set dark">
+      <h3>Mode sombre</h3>
+      <div class="sw"><i style="background:#22272A"></i>Anthracite (fond)<code>#22272A</code></div>
+      <div class="sw"><i style="background:#2C3236"></i>Fiche (surface)<code>#2C3236</code></div>
+      <div class="sw"><i style="background:#1A1E20"></i>Creux<code>#1A1E20</code></div>
+      <div class="sw"><i style="background:#3D4549"></i>Trait<code>#3D4549</code></div>
+      <div class="sw"><i style="background:#EEE9DE"></i>Papier (texte)<code>#EEE9DE</code></div>
+      <div class="sw"><i style="background:#A8AEB1"></i>Texte secondaire<code>#A8AEB1</code></div>
+      <div class="sw"><i style="background:#FF7A2E"></i>Surligneur (accent)<code>#FF7A2E</code></div>
+      <div class="sw"><i style="background:#FF8F4D"></i>Surligneur texte<code>#FF8F4D</code></div>
+      <div class="sw"><i style="background:#6CC896"></i>Sapin<code>#6CC896</code></div>
+      <div class="sw"><i style="background:#F2B8B5"></i>Suppression<code>#F2B8B5</code></div>
+    </div>
+  </div>
+  <p class="note">Couleurs des sujets (conglomérats du graphe), chacune en paire clair / sombre : pétrole, prune, ocre, ardoise, olive, framboise, lavande, turquoise.</p>
+  <div class="topics">
+    <div class="topic-pair"><span style="background:#2F6F86">pétrole</span><span style="background:#5FA3BD">#5FA3BD</span></div>
+    <div class="topic-pair"><span style="background:#7A4D7E">prune</span><span style="background:#B98BBD">#B98BBD</span></div>
+    <div class="topic-pair"><span style="background:#B07D12">ocre</span><span style="background:#D6A43C">#D6A43C</span></div>
+    <div class="topic-pair"><span style="background:#5A6F86">ardoise</span><span style="background:#8FA3BA">#8FA3BA</span></div>
+    <div class="topic-pair"><span style="background:#6E7C2E">olive</span><span style="background:#A3B15E">#A3B15E</span></div>
+    <div class="topic-pair"><span style="background:#B04468">framboise</span><span style="background:#E07A9C">#E07A9C</span></div>
+    <div class="topic-pair"><span style="background:#7D72BC">lavande</span><span style="background:#A79DE0">#A79DE0</span></div>
+    <div class="topic-pair"><span style="background:#2E8580">turquoise</span><span style="background:#5CB8B2">#5CB8B2</span></div>
+  </div>
+
+  <h2>Polices</h2>
+  <p class="note">Literata pour lire, Atkinson Hyperlegible Next pour l'interface, à la place d'Inter. Literata a été dessinée pour la lecture longue sur écran ; Atkinson a été dessinée pour les lecteurs malvoyants, avec des lettres impossibles à confondre (I, l, 1, O, 0). Les deux existent en paquets @expo-google-fonts, et toutes les tailles suivent le réglage de taille de texte du téléphone.</p>
+  <div class="type">
+    <div>
+      <p class="name">Literata : lecture, questions, titres</p>
+      <p class="big-read">Retenir, c'est oublier un peu, puis revenir.</p>
+      <div class="ramp">
+        <span>Titre de partie : 24 pt, semi-gras</span>
+        <span>Question sur la fiche : 21 pt, semi-gras</span>
+        <span>Texte de lecture : 18 pt, interligne 1,6, 65 caractères par ligne au plus</span>
+        <span>Réponse : 17 pt, interligne 1,55</span>
+      </div>
+    </div>
+    <div>
+      <p class="name">Atkinson Hyperlegible Next : interface</p>
+      <p class="big-ui">12 questions à réviser</p>
+      <div class="ramp">
+        <span>Grand titre : 34 pt gras ; titre : 22 pt semi-gras</span>
+        <span>Boutons et intitulés : 17 pt semi-gras</span>
+        <span>Texte d'interface : 17 pt ; secondaire : 15 pt</span>
+        <span>Légende : 13 pt ; chiffres en largeur fixe</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>Les 7 composants, clair et sombre</h2>
+  <p class="note">Touchez la fiche pour la retourner. L'élément signature est la fiche (QuestionCard) : une fiche bristol avec un trait de marge orange, la question en serif. Tout le reste reste sobre : pas de dégradés, pas de cartes partout, des listes groupées avec de fins traits.</p>
+
+  <div class="phones" id="phones"></div>
+
+  <h2>Mouvement et toucher</h2>
+  <p class="note">Retournement de la fiche : 300 ms, courbe ease-in-out, sur rotateY (thread UI, Reanimated). Appui sur un bouton : léger rétrécissement à 0,97 en 120 ms. Haptique légère au moment exact du choix « Je savais » ou « Je ne savais pas », jamais ailleurs. Pas d'animation entre les onglets. Si « Réduire les animations » est activé, le retournement devient un fondu. Toutes les zones tactiles font au moins 44 pt.</p>
+</div>
+
+<template id="phone">
+  <div class="phone"><div class="screen">
+    <div class="header"><span class="back" aria-hidden="true">‹</span><span class="title">ScreenHeader</span><span></span></div>
+    <p class="large-title">Révision du jour</p>
+
+    <div>
+      <h4>ProgressBar</h4>
+      <div class="progress-label"><span>5 sur 12</span><span>42 %</span></div>
+      <div class="progress" role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+    </div>
+
+    <div>
+      <h4>QuestionCard</h4>
+      <div class="card-wrap"><div class="card" tabindex="0" role="button" aria-label="Retourner la fiche">
+        <div class="face front">
+          <span class="meta">L'effet d'espacement</span>
+          <p class="q">Pourquoi des révisions espacées retiennent-elles mieux que des révisions groupées ?</p>
+          <span class="hint">Voir la réponse</span>
+        </div>
+        <div class="face back">
+          <span class="meta">Réponse</span>
+          <p class="a">Chaque rappel fait après un début d'oubli demande un effort de récupération, et cet effort consolide la trace en mémoire bien plus qu'une relecture immédiate.</p>
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <h4>Button</h4>
+      <div class="row split"><button class="btn unknown">Je ne savais pas</button><button class="btn known">Je savais</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn primary">Importer un document</button><button class="btn secondary">Annuler</button><button class="btn ghost">Modifier</button></div>
+    </div>
+
+    <div>
+      <h4>Lecture</h4>
+      <p class="reading-title">La courbe de l'oubli</p>
+      <p class="reading">En 1885, Hermann Ebbinghaus apprend des listes de syllabes sans sens et mesure ce qu'il en reste. <mark>La moitié disparaît en moins d'une heure</mark>, puis la perte ralentit : ce qui survit aux premiers jours tient longtemps.</p>
+    </div>
+
+    <div>
+      <h4>ListItem</h4>
+      <div class="list">
+        <div class="li"><i class="dot" style="background:var(--t1)"></i><div><div class="t">Mémoire et apprentissage</div><div class="s">4 documents</div></div><span class="c">38</span></div>
+        <div class="li"><i class="dot" style="background:var(--t2)"></i><div><div class="t">Histoire de la monnaie</div><div class="s">2 documents</div></div><span class="c">17</span></div>
+      </div>
+    </div>
+
+    <div>
+      <h4>TopicChip</h4>
+      <div class="row"><span class="chip selected"><i style="background:var(--t1)"></i>Mémoire</span><span class="chip"><i style="background:var(--t2)"></i>Monnaie</span><span class="chip"><i style="background:var(--t3)"></i>Biologie</span></div>
+    </div>
+
+    <div>
+      <h4>EmptyState</h4>
+      <div class="empty">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <p class="t">Rien à réviser aujourd'hui</p>
+        <p class="s">Prochaine révision demain : 8 questions.</p>
+      </div>
+    </div>
+  </div></div>
+</template>
+
+<script>
+  const tpl = document.getElementById('phone');
+  const phones = document.getElementById('phones');
+  const topicVars = {
+    light: { '--t1': '#2F6F86', '--t2': '#B07D12', '--t3': '#6E7C2E' },
+    dark: { '--t1': '#5FA3BD', '--t2': '#D6A43C', '--t3': '#A3B15E' },
+  };
+  for (const mode of ['light', 'dark']) {
+    const node = tpl.content.cloneNode(true);
+    const screen = node.querySelector('.screen');
+    screen.classList.add(mode);
+    for (const [k, v] of Object.entries(topicVars[mode])) screen.style.setProperty(k, v);
+    phones.appendChild(node);
+  }
+  for (const card of document.querySelectorAll('.card')) {
+    const flip = () => card.classList.toggle('flipped');
+    card.addEventListener('click', flip);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  }
+</script>
+</body>
+</html>
