@@ -3,13 +3,17 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@expo-google-fonts/atkinson-hyperlegible-next": "^0.4.1",
     "@expo-google-fonts/big-shoulders-display": "^0.2.3",
     "@expo-google-fonts/literata": "^0.4.3",
     "@expo/ui": "~58.1.0",
+    "drizzle-orm": "^0.45.4",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-haptics": "~58.0.8",
@@ -17,6 +21,7 @@
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.34",
     "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
@@ -30,12 +35,17 @@
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "babel-plugin-inline-import": "^3.0.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
@@ -60,11 +70,24 @@
       "<rootDir>/jest.setup.ts"
     ],
     "coverageThreshold": {
-      "global": { "lines": 80, "statements": 80, "branches": 80, "functions": 80 }
+      "global": {
+        "lines": 80,
+        "statements": 80,
+        "branches": 80,
+        "functions": 80
+      }
     },
     "collectCoverageFrom": [
       "src/theme/**/*.{ts,tsx}",
       "src/components/**/*.{ts,tsx}",
+      "src/lib/**/*.{ts,tsx}",
+      "src/server/**/*.{ts,tsx}",
+      "src/db/**/*.{ts,tsx}",
+      "src/features/**/*.{ts,tsx}",
+      "!src/features/gallery/**",
+      "!src/db/client.ts",
+      "!src/db/migrations/**",
+      "!**/__tests__/**",
       "!**/index.ts"
     ]
   }

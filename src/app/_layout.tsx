@@ -10,18 +10,25 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvide
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { ThemeProvider, useTheme } from '@/theme';
+import { AppText } from '@/components/ui';
+import { useThemedStackOptions } from '@/components/navigation/tab-stack';
+import { useDatabase } from '@/db/use-database';
+import { spacing, ThemeProvider, useTheme } from '@/theme';
 
 // Rejet sans conséquence : l'écran de lancement peut déjà être masqué (rechargement à chaud).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  failure: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
+});
 
 function ThemedStack() {
   const { scheme, colors } = useTheme();
+  const stackOptions = useThemedStackOptions();
   const navigationTheme = useMemo(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
@@ -41,8 +48,22 @@ function ThemedStack() {
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }} />
+      <Stack screenOptions={stackOptions}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="question/[id]" options={{ presentation: 'modal' }} />
+      </Stack>
     </NavigationThemeProvider>
+  );
+}
+
+function DatabaseFailure({ message }: { message: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.failure, { backgroundColor: colors.background }]} accessibilityRole="alert">
+      <AppText variant="title">Démarrage impossible</AppText>
+      <AppText selectable>{message}</AppText>
+      <AppText tone="secondary">Ferme puis rouvre l’app. Si le problème continue, réinstalle-la.</AppText>
+    </View>
   );
 }
 
@@ -56,19 +77,21 @@ export default function RootLayout() {
     BigShouldersDisplay_700Bold,
     BigShouldersDisplay_800ExtraBold,
   });
-  const ready = fontsLoaded || fontError !== null;
+  const database = useDatabase();
+  // En cas d'échec des polices, l'app démarre quand même avec les polices système.
+  const fontsReady = fontsLoaded || fontError !== null;
+  const ready = fontsReady && database.state !== 'loading';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
 
-  // En cas d'échec des polices, l'app démarre quand même avec les polices système.
   if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider>
-        <ThemedStack />
+        {database.state === 'error' ? <DatabaseFailure message={database.message} /> : <ThemedStack />}
       </ThemeProvider>
     </GestureHandlerRootView>
   );
