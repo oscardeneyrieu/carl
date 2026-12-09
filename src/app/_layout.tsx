@@ -15,8 +15,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppText } from '@/components/ui';
 import { useThemedStackOptions } from '@/components/navigation/tab-stack';
+import { getDb } from '@/db/client';
+import { getSettings } from '@/db/repositories';
 import { useDatabase } from '@/db/use-database';
-import { spacing, ThemeProvider, useTheme } from '@/theme';
+import { useReminders } from '@/features/reminders/use-reminders';
+import { spacing, ThemeProvider, useTheme, type ThemePreference } from '@/theme';
 
 // Rejet sans conséquence : l'écran de lancement peut déjà être masqué (rechargement à chaud).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -25,6 +28,12 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   failure: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
 });
+
+/** Monté une fois la base prête : rappels quotidiens et ouverture depuis une notification. */
+function ReminderSync() {
+  useReminders();
+  return null;
+}
 
 function ThemedStack() {
   const { scheme, colors } = useTheme();
@@ -48,9 +57,11 @@ function ThemedStack() {
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <ReminderSync />
       <Stack screenOptions={stackOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="question/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
       </Stack>
     </NavigationThemeProvider>
   );
@@ -86,11 +97,17 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
 
+  // Thème enregistré dans les Réglages, lu une fois la base prête ; base en échec : celui du téléphone.
+  const themePreference = useMemo<ThemePreference>(
+    () => (database.state === 'ready' ? getSettings(getDb()).theme : 'system'),
+    [database.state],
+  );
+
   if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <ThemeProvider>
+      <ThemeProvider initialPreference={themePreference}>
         {database.state === 'error' ? <DatabaseFailure message={database.message} /> : <ThemedStack />}
       </ThemeProvider>
     </GestureHandlerRootView>

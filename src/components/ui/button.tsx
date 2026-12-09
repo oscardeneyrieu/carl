@@ -22,6 +22,10 @@ export interface ButtonProps {
   selected?: boolean;
   disabled?: boolean;
   accessibilityHint?: string;
+  /** Libellé lu par le lecteur d'écran quand le titre seul ne suffit pas (ex. « Heure du rappel, 08:00 »). */
+  accessibilityLabel?: string;
+  /** radio : option d'un groupe à choix unique, annoncée cochée ou non. */
+  accessibilityRole?: 'button' | 'radio';
   /** Mise en page seulement (marges, flex) : l'identité visuelle vient de la variante. */
   style?: StyleProp<ViewStyle>;
 }
@@ -83,6 +87,8 @@ export function Button({
   selected,
   disabled = false,
   accessibilityHint,
+  accessibilityLabel,
+  accessibilityRole = 'button',
   style,
 }: ButtonProps) {
   const { colors } = useTheme();
@@ -93,10 +99,14 @@ export function Button({
 
   return (
     <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: isInactive, busy: loading, selected }}
+      accessibilityState={
+        accessibilityRole === 'radio'
+          ? { disabled: isInactive, busy: loading, checked: selected ?? false }
+          : { disabled: isInactive, busy: loading, selected }
+      }
       disabled={isInactive}
       onPress={onPress}
       containerStyle={style}

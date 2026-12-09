@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { Button, EmptyState, ScreenHeader } from '@/components/ui';
+import { Button, EmptyState, IconButton, ScreenHeader } from '@/components/ui';
 import { layout, spacing } from '@/theme';
 
 const styles = StyleSheet.create({
@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
 export function HomeScreen() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-      <ScreenHeader title="Carl" />
+      <ScreenHeader title="Carl" right={<IconButton icon="gear" label="Réglages" onPress={() => router.push('/settings')} />} />
       <EmptyState
         icon="home"
         title="Le graphe de tes sujets arrive ici"

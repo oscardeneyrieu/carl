@@ -1,8 +1,10 @@
 export { AppText, type AppTextProps, type TextTone } from './app-text';
 export { AnswerBar, type AnswerBarProps, type AnswerResult } from './answer-bar';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button';
+export { ChoiceGroup, type ChoiceGroupProps, type ChoiceOption } from './choice-group';
 export { EmptyState, type EmptyStateProps } from './empty-state';
 export { Icon, type IconName, type IconProps } from './icon';
+export { IconButton, type IconButtonProps } from './icon-button';
 export { ListItem, ListSection, type ListItemProps, type ListSectionProps } from './list-item';
 export { PressableScale, type PressableScaleProps } from './pressable-scale';
 export { ProgressBar, clampProgress, type ProgressBarProps } from './progress-bar';

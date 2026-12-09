@@ -1,13 +1,9 @@
 import { and, count, eq, gte, inArray, lte } from 'drizzle-orm';
 
-import { addDays } from '@/lib/time';
+import { afterFirstReading, FIRST_STEP } from '@/lib/scheduler';
 
 import { questions, reviewStates, type Question } from '../schema';
 import type { CarlDb } from '../types';
-
-/** Après la première lecture d'une partie : étape 1, révision le lendemain. */
-export const FIRST_READING_STEP = 1;
-export const FIRST_READING_DELAY_DAYS = 1;
 
 export function getQuestion(db: CarlDb, questionId: number): Question | null {
   return db.select().from(questions).where(eq(questions.id, questionId)).get() ?? null;
@@ -40,18 +36,18 @@ export function markSectionRead(db: CarlDb, sectionId: number, now: Date): void 
   if (ids.length === 0) return;
 
   db.update(reviewStates)
-    .set({ step: FIRST_READING_STEP, dueAt: addDays(now, FIRST_READING_DELAY_DAYS) })
+    .set(afterFirstReading(now))
     .where(and(inArray(reviewStates.questionId, ids), eq(reviewStates.step, 0)))
     .run();
 }
 
-/** Questions déjà lues dont la date de révision est passée. */
-export function countDueQuestions(db: CarlDb, now: Date): number {
+/** Questions déjà lues à réviser au plus tard à `date` (maintenant, ou l'heure d'un rappel futur). */
+export function countDueQuestions(db: CarlDb, date: Date): number {
   return (
     db
       .select({ value: count() })
       .from(reviewStates)
-      .where(and(gte(reviewStates.step, FIRST_READING_STEP), lte(reviewStates.dueAt, now)))
+      .where(and(gte(reviewStates.step, FIRST_STEP), lte(reviewStates.dueAt, date)))
       .get()?.value ?? 0
   );
 }

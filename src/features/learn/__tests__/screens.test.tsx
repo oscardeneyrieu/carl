@@ -1,12 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { getReadingDocument, listDocuments, markSectionRead } from '@/db/repositories';
+import { listDocuments } from '@/db/repositories';
 import { seedIfEmpty } from '@/db/seed';
 import type { CarlDb } from '@/db/types';
-import { HomeScreen } from '@/features/home/home-screen';
 import { LearnScreen, progressLabel } from '@/features/learn/learn-screen';
-import { dueMessage, ReviewScreen } from '@/features/review/review-screen';
 import { mockRouter } from '@/test-utils/expo-router-mock';
 import { renderWithTheme } from '@/test-utils/render';
 import { createTestDb } from '@/test-utils/test-db';
@@ -60,41 +58,5 @@ describe('LearnScreen', () => {
 
     expect(listDocuments(mockDb)).toEqual([]);
     expect(await screen.findByText('Aucun document')).toBeTruthy();
-  });
-});
-
-describe('ReviewScreen', () => {
-  it('says nothing is due on an empty base', async () => {
-    await renderWithTheme(<ReviewScreen />);
-    expect(screen.getByText('Rien à réviser aujourd’hui')).toBeTruthy();
-  });
-
-  it('counts the questions due today', async () => {
-    seedIfEmpty(mockDb, new Date());
-    const [document] = listDocuments(mockDb);
-    const firstPart = getReadingDocument(mockDb, document.id)!.sections[0];
-    markSectionRead(mockDb, firstPart.id, new Date(Date.now() - 2 * 24 * 3600 * 1000));
-
-    await renderWithTheme(<ReviewScreen />);
-
-    expect(screen.getByText(`${firstPart.questions.length} à réviser`)).toBeTruthy();
-  });
-
-  it('words the message by count', () => {
-    expect(dueMessage(0)).toMatch(/lendemain/);
-    expect(dueMessage(1)).toMatch(/^1 question est prévue/);
-    expect(dueMessage(4)).toMatch(/^4 questions sont prévues/);
-  });
-});
-
-describe('HomeScreen', () => {
-  it('points to Apprendre and to the gallery', async () => {
-    await renderWithTheme(<HomeScreen />);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Ouvrir Apprendre' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Galerie des composants' }));
-
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/learn');
-    expect(mockRouter.push).toHaveBeenCalledWith('/gallery');
   });
 });

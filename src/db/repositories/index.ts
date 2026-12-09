@@ -12,8 +12,6 @@ export {
   type ReadingSection,
 } from './documents';
 export {
-  FIRST_READING_DELAY_DAYS,
-  FIRST_READING_STEP,
   countDueQuestions,
   deleteQuestion,
   getQuestion,
@@ -21,5 +19,6 @@ export {
   updateQuestion,
   type QuestionEdit,
 } from './questions';
-export { getSettings } from './settings';
+export { listDueQuestions, nextReviewDate, recordReview, type DueQuestion } from './reviews';
+export { getSettings, updateSettings, type SettingsUpdate } from './settings';
 export { UNSORTED_TOPIC_NAME, countTopics, findOrCreateTopic } from './topics';
