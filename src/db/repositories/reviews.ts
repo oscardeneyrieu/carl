@@ -18,15 +18,28 @@ export interface DueQuestion {
 }
 
 /** Questions révisables : lues, rappels du document en place, dues au plus tard à `date`. */
-function isDueBy(date: Date) {
-  return and(gte(reviewStates.step, FIRST_STEP), lte(reviewStates.dueAt, date), isNotNull(documents.remindersStartedAt));
+export function isDueBy(date: Date) {
+  return and(
+    gte(reviewStates.step, FIRST_STEP),
+    lte(reviewStates.dueAt, date),
+    isNotNull(documents.remindersStartedAt),
+  );
+}
+
+export interface DueFilter {
+  /** Seulement les questions de ce sujet (« Réviser ce sujet »). */
+  topicId?: number;
+}
+
+function inTopic(filter: DueFilter) {
+  return filter.topicId === undefined ? undefined : eq(documents.topicId, filter.topicId);
 }
 
 /**
  * Questions dues, les plus en retard d'abord, avec au plus `sessionCap` questions par
  * document : les autres restent dues et passent aux séances suivantes.
  */
-export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
+export function listDueQuestions(db: CarlDb, now: Date, filter: DueFilter = {}): DueQuestion[] {
   const rows = db
     .select({
       id: questions.id,
@@ -44,7 +57,7 @@ export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
     .innerJoin(sections, eq(sections.id, questions.sectionId))
     .innerJoin(documents, eq(documents.id, sections.documentId))
     .innerJoin(topics, eq(topics.id, documents.topicId))
-    .where(isDueBy(now))
+    .where(and(isDueBy(now), inTopic(filter)))
     .orderBy(asc(reviewStates.dueAt), asc(questions.id))
     .all();
 
@@ -60,17 +73,20 @@ export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
 }
 
 /** Nombre de questions d'une séance à `date` (maintenant ou l'heure d'un rappel), plafonds compris. */
-export function countDueQuestions(db: CarlDb, date: Date): number {
+export function countDueQuestions(db: CarlDb, date: Date, filter: DueFilter = {}): number {
   const perDocument = db
     .select({ total: count(), sessionCap: documents.sessionCap })
     .from(reviewStates)
     .innerJoin(questions, eq(questions.id, reviewStates.questionId))
     .innerJoin(sections, eq(sections.id, questions.sectionId))
     .innerJoin(documents, eq(documents.id, sections.documentId))
-    .where(isDueBy(date))
+    .where(and(isDueBy(date), inTopic(filter)))
     .groupBy(documents.id)
     .all();
-  return perDocument.reduce((sum, row) => sum + (row.sessionCap === null ? row.total : Math.min(row.total, row.sessionCap)), 0);
+  return perDocument.reduce(
+    (sum, row) => sum + (row.sessionCap === null ? row.total : Math.min(row.total, row.sessionCap)),
+    0,
+  );
 }
 
 /**
@@ -105,14 +121,21 @@ export function recordReview(db: CarlDb, questionId: number, result: ReviewResul
 }
 
 /** Prochaine révision planifiée après `now`, ou `null` s'il n'y en a aucune. */
-export function nextReviewDate(db: CarlDb, now: Date): Date | null {
+export function nextReviewDate(db: CarlDb, now: Date, filter: DueFilter = {}): Date | null {
   const row = db
     .select({ next: min(reviewStates.dueAt) })
     .from(reviewStates)
     .innerJoin(questions, eq(questions.id, reviewStates.questionId))
     .innerJoin(sections, eq(sections.id, questions.sectionId))
     .innerJoin(documents, eq(documents.id, sections.documentId))
-    .where(and(gte(reviewStates.step, FIRST_STEP), gt(reviewStates.dueAt, now), isNotNull(documents.remindersStartedAt)))
+    .where(
+      and(
+        gte(reviewStates.step, FIRST_STEP),
+        gt(reviewStates.dueAt, now),
+        isNotNull(documents.remindersStartedAt),
+        inTopic(filter),
+      ),
+    )
     .get();
   return row?.next ?? null;
 }

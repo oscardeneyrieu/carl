@@ -8,6 +8,10 @@ export const durations = {
   flipHalf: 150,
   /** Fondu de remplacement quand « Réduire les animations » est actif. */
   fade: 150,
+  /** Apparition du graphe et retour au cadrage. */
+  graphReveal: 420,
+  /** Trajet d'un influx le long d'un axone ou d'une dendrite. */
+  synapsePulse: 2800,
 } as const;
 
 /** Échelle d'un élément pressé : assez marquée pour se voir sous le doigt. */

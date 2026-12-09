@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -150,6 +151,8 @@ export function SettingsScreen() {
           </AppText>
         ) : null}
       </View>
+
+      <Button title="Galerie des composants" variant="ghost" onPress={() => router.push('/gallery')} />
     </ScrollView>
   );
 }

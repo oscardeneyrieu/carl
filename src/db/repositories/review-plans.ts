@@ -17,7 +17,6 @@ export interface DocumentReviewSettings {
 export const DEFAULT_REVIEW_SETTINGS: DocumentReviewSettings = { sessionCap: null, intervalScale: 1, masteryStep: 6 };
 const MAX_SESSION_CAP = 500;
 
-
 export function planOf(settings: Pick<DocumentReviewSettings, 'intervalScale' | 'masteryStep'>): ReviewPlan {
   return { intervalScale: settings.intervalScale, masteryStep: settings.masteryStep };
 }

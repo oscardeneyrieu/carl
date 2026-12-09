@@ -27,3 +27,8 @@ export function targetPage(start: number, position: number, velocityX: number, w
   const projected = position - (velocityX / width) * VELOCITY_PROJECTION;
   return clampPage(clampPage(Math.round(projected), from - 1, from + 1), 0, last);
 }
+
+/** Le glissement entre sections est permis, sauf si la section active l'a coupé. */
+export function canSwipeFrom(options: { swipeEnabled?: boolean } | undefined): boolean {
+  return options?.swipeEnabled !== false;
+}

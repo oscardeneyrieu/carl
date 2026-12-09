@@ -35,7 +35,9 @@ describe('apiBaseUrl', () => {
 
   it('uses https through an Expo tunnel', () => {
     expect(apiBaseUrl({ ...ENV, hostUri: 'abc-oscar-8081.exp.direct' })).toBe('https://abc-oscar-8081.exp.direct');
-    expect(apiBaseUrl({ ...ENV, hostUri: 'abc-oscar-8081.exp.direct:443' })).toBe('https://abc-oscar-8081.exp.direct:443');
+    expect(apiBaseUrl({ ...ENV, hostUri: 'abc-oscar-8081.exp.direct:443' })).toBe(
+      'https://abc-oscar-8081.exp.direct:443',
+    );
     expect(apiBaseUrl({ ...ENV, hostUri: 'abcexpxdirect' })).toBe('http://abcexpxdirect');
   });
 
@@ -65,9 +67,9 @@ describe('generateChunk', () => {
   });
 
   it('requires the app token', async () => {
-    await expect(generateChunk(REQUEST, { env: { ...ENV, appToken: undefined }, fetchImpl: jest.fn() })).rejects.toThrow(
-      /EXPO_PUBLIC_APP_TOKEN/,
-    );
+    await expect(
+      generateChunk(REQUEST, { env: { ...ENV, appToken: undefined }, fetchImpl: jest.fn() }),
+    ).rejects.toThrow(/EXPO_PUBLIC_APP_TOKEN/);
   });
 
   it('shows the server message on an HTTP error', async () => {
@@ -82,7 +84,9 @@ describe('generateChunk', () => {
   it('falls back to the status when the error body is unreadable', async () => {
     const response = { ok: false, status: 502, json: () => Promise.reject(new Error('html')) } as Response;
 
-    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow('(502)');
+    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow(
+      '(502)',
+    );
   });
 
   it('explains a network failure', async () => {
@@ -102,16 +106,18 @@ describe('generateChunk', () => {
   });
 
   it('keeps a configuration error as is', async () => {
-    await expect(generateChunk(REQUEST, { env: { appToken: 'x', isWeb: false }, fetchImpl: jest.fn() })).rejects.toBeInstanceOf(
-      ApiError,
-    );
+    await expect(
+      generateChunk(REQUEST, { env: { appToken: 'x', isWeb: false }, fetchImpl: jest.fn() }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it.each([
     ['unreadable JSON', { ok: true, status: 200, json: () => Promise.reject(new Error('x')) } as Response, /illisible/],
     ['unexpected shape', jsonResponse({ parts: [] }), /format inattendu/],
   ])('rejects an %s response', async (_label, response, message) => {
-    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow(message);
+    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow(
+      message,
+    );
   });
 });
 
@@ -154,12 +160,19 @@ describe('extractFile', () => {
     const append = jest.spyOn(FormData.prototype, 'append');
 
     await expect(
-      extractFile({ name: 'cours.pdf', uri: 'file:///cache/cours.pdf', mimeType: 'application/pdf' }, { env: ENV, fetchImpl }),
+      extractFile(
+        { name: 'cours.pdf', uri: 'file:///cache/cours.pdf', mimeType: 'application/pdf' },
+        { env: ENV, fetchImpl },
+      ),
     ).resolves.toEqual(EXTRACTED);
 
     expect((fetchImpl.mock.calls[0] as unknown[])[0]).toBe('http://192.168.1.20:8081/api/extract');
     expect(sentForm(fetchImpl)).toBeInstanceOf(FormData);
-    expect(append).toHaveBeenCalledWith('file', { uri: 'file:///cache/cours.pdf', name: 'cours.pdf', type: 'application/pdf' });
+    expect(append).toHaveBeenCalledWith('file', {
+      uri: 'file:///cache/cours.pdf',
+      name: 'cours.pdf',
+      type: 'application/pdf',
+    });
     append.mockRestore();
   });
 
@@ -175,7 +188,9 @@ describe('extractFile', () => {
   it('shows the server refusal (scanned PDF)', async () => {
     const fetchImpl = jest.fn(() => Promise.resolve(jsonResponse({ error: 'PDF scanné' }, 422)));
 
-    await expect(extractFile({ name: 'scan.pdf', uri: 'file:///scan.pdf' }, { env: ENV, fetchImpl })).rejects.toMatchObject({
+    await expect(
+      extractFile({ name: 'scan.pdf', uri: 'file:///scan.pdf' }, { env: ENV, fetchImpl }),
+    ).rejects.toMatchObject({
       message: 'PDF scanné',
       status: 422,
     });

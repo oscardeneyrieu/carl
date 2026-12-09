@@ -15,12 +15,14 @@ import type { IconName } from '@/components/ui';
 import { easings } from '@/theme';
 
 import { FloatingTabBar } from './floating-tab-bar';
-import { resistPosition, targetPage } from './swipe-math';
+import { canSwipeFrom, resistPosition, targetPage } from './swipe-math';
 import { addMissingTabDescriptors, addMissingTabRoutes } from './tab-placeholders';
 
 export interface SwipeTabOptions {
   title?: string;
   icon?: IconName;
+  /** `false` : la section garde ses gestes horizontaux (le graphe de l'Accueil) ; on en sort par la barre. */
+  swipeEnabled?: boolean;
 }
 
 type SwipeTabsContentProps = NavigatorContentProps<SwipeTabOptions>;
@@ -67,7 +69,9 @@ function SwipeTabsContent({ state, descriptors, actions }: SwipeTabsContentProps
     [actions, index, state.routes],
   );
 
+  const swipeEnabled = canSwipeFrom(descriptors[state.routes[index]?.key]?.options);
   const pan = Gesture.Pan()
+    .enabled(swipeEnabled)
     .activeOffsetX([-ACTIVATE_X, ACTIVATE_X])
     .failOffsetY([-FAIL_Y, FAIL_Y])
     .onBegin(() => {

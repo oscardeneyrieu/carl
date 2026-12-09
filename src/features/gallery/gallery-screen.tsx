@@ -15,6 +15,7 @@ import {
 import { layout, spacing, topicPatternFor, topicPatterns, useTheme, type ThemePreference, type TopicPattern, type TypeVariant } from '@/theme';
 
 import { GallerySection } from './gallery-section';
+import { GraphDemo } from './graph-demo';
 import { PaletteSwatches } from './palette-swatches';
 import { QuestionDemo } from './question-demo';
 
@@ -87,6 +88,10 @@ export function GalleryScreen() {
           ))}
         </View>
       </View>
+
+      <GallerySection title="Graphe des sujets" note="Chaque document est un neurone ; les sujets liés sont reliés par un axone.">
+        <GraphDemo />
+      </GallerySection>
 
       <GallerySection title="Palette" note="Trois couleurs et leurs transparences, rien d'autre.">
         <PaletteSwatches />

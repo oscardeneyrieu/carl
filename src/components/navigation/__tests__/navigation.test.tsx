@@ -4,7 +4,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { renderWithTheme } from '@/test-utils/render';
 
 import { FloatingTabBar, type TabBarItem } from '../floating-tab-bar';
-import { clampPage, resistPosition, targetPage } from '../swipe-math';
+import { canSwipeFrom, clampPage, resistPosition, targetPage } from '../swipe-math';
 import { addMissingTabDescriptors, addMissingTabRoutes } from '../tab-placeholders';
 
 const ITEMS: TabBarItem[] = [
@@ -112,5 +112,14 @@ describe('calcul du glissement', () => {
   test('une seule page ou une largeur nulle : on reste sur place', () => {
     expect(targetPage(0, 0.4, -5000, WIDTH, 0)).toBe(0);
     expect(targetPage(2, 2.6, -5000, 0, 3)).toBe(2);
+  });
+});
+
+describe('canSwipeFrom', () => {
+  it('lets every section swipe unless it opted out', () => {
+    expect(canSwipeFrom(undefined)).toBe(true);
+    expect(canSwipeFrom({})).toBe(true);
+    expect(canSwipeFrom({ swipeEnabled: true })).toBe(true);
+    expect(canSwipeFrom({ swipeEnabled: false })).toBe(false);
   });
 });

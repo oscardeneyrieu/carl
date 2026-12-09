@@ -4,7 +4,7 @@ import { SwipeTabs } from '@/components/navigation/swipe-tabs';
 export default function TabsLayout() {
   return (
     <SwipeTabs>
-      <SwipeTabs.Screen name="(home)" options={{ title: 'Accueil', icon: 'home' }} />
+      <SwipeTabs.Screen name="(home)" options={{ title: 'Accueil', icon: 'home', swipeEnabled: false }} />
       <SwipeTabs.Screen name="learn" options={{ title: 'Apprendre', icon: 'learn' }} />
       <SwipeTabs.Screen name="review" options={{ title: 'Réviser', icon: 'review' }} />
       <SwipeTabs.Screen name="import" options={{ title: 'Importer', icon: 'add' }} />

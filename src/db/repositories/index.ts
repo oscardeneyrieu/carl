@@ -3,6 +3,7 @@ export {
   deleteDocument,
   getReadingDocument,
   listDocuments,
+  type DocumentFilter,
   type DocumentSummary,
   type NewDocument,
   type NewPart,
@@ -11,13 +12,7 @@ export {
   type ReadingQuestion,
   type ReadingSection,
 } from './documents';
-export {
-  deleteQuestion,
-  getQuestion,
-  markSectionRead,
-  updateQuestion,
-  type QuestionEdit,
-} from './questions';
+export { deleteQuestion, getQuestion, markSectionRead, updateQuestion, type QuestionEdit } from './questions';
 export {
   DEFAULT_REVIEW_SETTINGS,
   getDocumentReminders,
@@ -25,7 +20,25 @@ export {
   type DocumentReminders,
   type DocumentReviewSettings,
 } from './review-plans';
-export { countDueQuestions, listDueQuestions, nextReviewDate, recordReview, type DueQuestion } from './reviews';
+export {
+  countDueQuestions,
+  listDueQuestions,
+  nextReviewDate,
+  recordReview,
+  type DueFilter,
+  type DueQuestion,
+} from './reviews';
+export {
+  MASTERED_STEP,
+  getTopicDetail,
+  getTopicGraph,
+  type GraphDocument,
+  type GraphLink,
+  type GraphTopic,
+  type LinkedTopic,
+  type TopicDetail,
+  type TopicGraph,
+} from './graph';
 export { getSettings, updateSettings, type SettingsUpdate } from './settings';
 export {
   UNSORTED_TOPIC_NAME,

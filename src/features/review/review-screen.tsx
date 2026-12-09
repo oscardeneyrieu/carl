@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AnswerBar, EmptyState, ProgressBar, QuestionCard, ScreenHeader } from '@/components/ui';
 import { getDb } from '@/db/client';
 import {
+  getTopicDetail,
   listDocuments,
   listDueQuestions,
   nextReviewDate,
@@ -31,12 +33,25 @@ interface ReviewOverview {
   next: Date | null;
   now: Date;
   documents: DocumentSummary[];
+  /** Nom du sujet révisé seul (« Réviser ce sujet ») ; `null` : révision du jour, tous sujets. */
+  topicName: string | null;
 }
 
-function readOverview(): ReviewOverview {
+function readOverview(topicId: number | undefined): ReviewOverview {
   const db = getDb();
   const now = new Date();
-  return { due: listDueQuestions(db, now), next: nextReviewDate(db, now), now, documents: listDocuments(db) };
+  const next = nextReviewDate(db, now, { topicId });
+  if (topicId === undefined) {
+    return { due: listDueQuestions(db, now), next, now, documents: listDocuments(db), topicName: null };
+  }
+  const topic = getTopicDetail(db, topicId, now);
+  return {
+    due: topic ? listDueQuestions(db, now, { topicId }) : [],
+    next,
+    now,
+    documents: [],
+    topicName: topic?.name ?? 'Sujet introuvable',
+  };
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {
@@ -57,13 +72,17 @@ export function sessionSummary(known: number, unknown: number, next: Date | null
   return `${counts}, prochaine révision ${formatReviewDay(next, now)}.`;
 }
 
-function QuestionStep({ session }: { session: ReviewSession }) {
+function progressLabel(topicName: string | null): string {
+  return topicName ? `Révision : ${topicName}` : 'Révision du jour';
+}
+
+function QuestionStep({ session, label }: { session: ReviewSession; label: string }) {
   const { question } = session;
   if (!question) return null;
   return (
     <View style={styles.fill}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.questions}>
-        <ProgressBar done={session.index} total={session.count} label="Révision du jour" />
+        <ProgressBar done={session.index} total={session.count} label={label} />
         <QuestionCard
           key={question.id}
           question={question.prompt}
@@ -78,9 +97,16 @@ function QuestionStep({ session }: { session: ReviewSession }) {
   );
 }
 
+export interface ReviewScreenProps {
+  /** Seulement les questions de ce sujet (ouvert depuis la page sujet). */
+  topicId?: number;
+}
+
 /** Révision du jour : les questions dues, mélangées, avec la même mécanique que la lecture. */
-export function ReviewScreen() {
-  const { data: overview, refresh } = useFocusedQuery(readOverview);
+export function ReviewScreen({ topicId }: ReviewScreenProps = {}) {
+  const read = useCallback(() => readOverview(topicId), [topicId]);
+  const { data: overview, refresh } = useFocusedQuery(read);
+  const title = overview.topicName ?? 'Réviser';
   const record = useCallback(
     (questionId: number, result: 'known' | 'unknown') => recordReview(getDb(), questionId, result, new Date()),
     [],
@@ -94,8 +120,8 @@ export function ReviewScreen() {
   if (session.status === 'running') {
     return (
       <>
-        <ScreenHeader title="Réviser" />
-        <QuestionStep session={session} />
+        <ScreenHeader title={title} />
+        <QuestionStep session={session} label={progressLabel(overview.topicName)} />
       </>
     );
   }
@@ -103,11 +129,12 @@ export function ReviewScreen() {
   const finish = () => {
     session.reset();
     refresh();
+    if (overview.topicName !== null) router.back();
   };
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-      <ScreenHeader title="Réviser" />
+      <ScreenHeader title={title} />
       {session.status === 'finished' ? (
         <EmptyState
           icon="check"
@@ -128,11 +155,13 @@ export function ReviewScreen() {
       ) : (
         <EmptyState
           icon="review"
-          title="Rien à réviser aujourd’hui"
+          title={overview.topicName ? 'Rien à réviser dans ce sujet' : 'Rien à réviser aujourd’hui'}
           message={nextReviewSentence(overview.next, overview.now)}
         />
       )}
-      {session.status === 'finished' ? null : <RemindersList documents={overview.documents} />}
+      {session.status === 'finished' || overview.topicName !== null ? null : (
+        <RemindersList documents={overview.documents} />
+      )}
     </ScrollView>
   );
 }

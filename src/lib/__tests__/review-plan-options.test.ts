@@ -36,11 +36,15 @@ describe('describePlan', () => {
     expect(describePlan({ intervalScale: 2, masteryStep: 3 })).toBe(
       'Si tu sais à chaque fois : dans 2 j, puis 14 j, 2 mois plus tard, puis la question est acquise. Une question oubliée repart au début.',
     );
-    expect(describePlan({ intervalScale: 1, masteryStep: null })).toMatch(/1 an plus tard, puis une fois par an, toujours\./);
+    expect(describePlan({ intervalScale: 1, masteryStep: null })).toMatch(
+      /1 an plus tard, puis une fois par an, toujours\./,
+    );
   });
 
   it('handles a single step', () => {
-    expect(describePlan({ intervalScale: 1, masteryStep: 1 })).toMatch(/^Si tu sais à chaque fois : demain, puis la question/);
+    expect(describePlan({ intervalScale: 1, masteryStep: 1 })).toMatch(
+      /^Si tu sais à chaque fois : demain, puis la question/,
+    );
   });
 });
 

@@ -16,6 +16,7 @@ const glyphs = {
   chevronRight: ['m9.5 6 6 6-6 6'],
   pencil: ['M14.5 5.5l4 4', 'M4.5 19.5l1-4.5 10-10 3.5 3.5-10 10Z'],
   flag: ['M6 20.5V4', 'M6 4.5h11l-2.5 4 2.5 4H6'],
+  focus: ['M12 2.5v4', 'M12 17.5v4', 'M2.5 12h4', 'M17.5 12h4'],
   gear: [
     'M12 3v2.5',
     'M12 18.5V21',
@@ -32,6 +33,7 @@ const glyphs = {
 const circles: Partial<Record<IconName, { cx: number; cy: number; r: number }>> = {
   eye: { cx: 12, cy: 12, r: 2.6 },
   gear: { cx: 12, cy: 12, r: 3 },
+  focus: { cx: 12, cy: 12, r: 4.5 },
 };
 
 export type IconName = keyof typeof glyphs;

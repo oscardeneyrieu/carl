@@ -72,8 +72,13 @@ export interface DocumentSummary {
   remindersStarted: boolean;
 }
 
+export interface DocumentFilter {
+  /** Seulement les documents de ce sujet. */
+  topicId?: number;
+}
+
 /** Documents du plus récent au plus ancien, avec leur avancement de lecture. */
-export function listDocuments(db: CarlDb): DocumentSummary[] {
+export function listDocuments(db: CarlDb, filter: DocumentFilter = {}): DocumentSummary[] {
   const rows = db
     .select({
       id: documents.id,
@@ -83,6 +88,7 @@ export function listDocuments(db: CarlDb): DocumentSummary[] {
     })
     .from(documents)
     .innerJoin(topics, eq(topics.id, documents.topicId))
+    .where(filter.topicId === undefined ? undefined : eq(documents.topicId, filter.topicId))
     .orderBy(desc(documents.createdAt), desc(documents.id))
     .all();
   if (rows.length === 0) return [];

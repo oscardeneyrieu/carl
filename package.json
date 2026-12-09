@@ -9,6 +9,8 @@
     "@expo-google-fonts/literata": "^0.4.3",
     "@expo/ui": "~58.1.0",
     "@react-native-community/datetimepicker": "9.2.1",
+    "@shopify/react-native-skia": "2.14.0",
+    "d3-force": "^3.0.1",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
@@ -45,6 +47,7 @@
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",
     "@types/better-sqlite3": "^9.6.0",
+    "@types/d3-force": "^3.0.10",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-plugin-inline-import": "^3.0.0",
@@ -94,6 +97,14 @@
       "!src/db/migrations/**",
       "!**/__tests__/**",
       "!**/index.ts"
-    ]
+    ],
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|d3-[a-z]+/))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ],
+    "transform": {
+      "^.+\\.mjs$": "babel-jest"
+    }
   }
 }
