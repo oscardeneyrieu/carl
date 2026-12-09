@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Text } from 'react-native';
 
 import {
   createDocument,
@@ -13,6 +14,7 @@ import {
 import type { CarlDb } from '@/db/types';
 import { dueLabel } from '@/features/home/due-badge';
 import { documentAccessibilityLabel } from '@/features/home/graph-labels';
+import { GraphLockProvider, useGraphLockState } from '@/features/home/graph-lock';
 import { HomeScreen } from '@/features/home/home-screen';
 import { addDays } from '@/lib/time';
 import { mockRouter } from '@/test-utils/expo-router-mock';
@@ -33,6 +35,17 @@ jest.mock('@/db/client', () => ({ getDb: () => mockDb }));
 jest.mock('@/features/home/graph-canvas', () => ({ GraphCanvas: () => null }));
 
 const TWO_DAYS_AGO = addDays(new Date(), -2);
+
+/** L'Accueil sous le verrou du navigateur d'onglets, avec l'état du glissement entre sections. */
+function LockedHome() {
+  const lock = useGraphLockState();
+  return (
+    <GraphLockProvider value={lock}>
+      <Text>{lock.homeSwipeEnabled ? 'glissement : oui' : 'glissement : non'}</Text>
+      <HomeScreen />
+    </GraphLockProvider>
+  );
+}
 
 /** Deux sujets liés ; « Oubli » a été lu il y a deux jours : ses deux questions sont dues. */
 function seedNetwork(): void {
@@ -98,12 +111,11 @@ describe('HomeScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/import');
   });
 
-  it('opens Réglages from the gear in the header', async () => {
+  it('leaves Réglages to the menu bar: no gear on the graph', async () => {
+    seedNetwork();
     await renderWithTheme(<HomeScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Réglages' }));
-
-    expect(mockRouter.push).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByRole('button', { name: 'Réglages' })).toBeNull();
   });
 
   it('shows what is due and leads to the review', async () => {
@@ -127,15 +139,36 @@ describe('HomeScreen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/topic/[id]', params: { id: expect.any(String) } });
   });
 
-  it('keeps « Importer » and « Recentrer » on top of the graph', async () => {
+  it('keeps « Recentrer » on top of the graph', async () => {
     seedNetwork();
     await renderWithTheme(<HomeScreen />);
     await layOutGraph();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Recentrer le graphe' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Importer' }));
 
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/import');
+    expect(screen.getByRole('button', { name: 'Recentrer le graphe' })).toBeTruthy();
+  });
+
+  it('locks the graph so the finger can slide between sections, then unlocks it', async () => {
+    seedNetwork();
+    await renderWithTheme(<LockedHome />);
+    await layOutGraph();
+    expect(screen.getByText('glissement : non')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Verrouiller le graphe' }));
+
+    expect(screen.getByText('glissement : oui')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Déverrouiller le graphe', selected: true })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Déverrouiller le graphe' }));
+
+    expect(screen.getByText('glissement : non')).toBeTruthy();
+  });
+
+  it('lets the finger slide between sections when there is no graph', async () => {
+    await renderWithTheme(<LockedHome />);
+
+    expect(screen.getByText('glissement : oui')).toBeTruthy();
   });
 });
 

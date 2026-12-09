@@ -4,6 +4,7 @@ import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ChoiceGroup, ScreenHeader, type ChoiceOption } from '@/components/ui';
 import { getDb } from '@/db/client';
+import { addDemoLibrary } from '@/db/demo-library';
 import { getSettings, updateSettings, type SettingsUpdate } from '@/db/repositories';
 import type { Granularity, Settings, ThemeSetting } from '@/db/schema';
 import {
@@ -45,9 +46,18 @@ export function permissionNote(status: NotificationStatus | null): string | null
   }
 }
 
+/** Phrase après « Ajouter des documents de test ». */
+export function demoLibraryMessage(added: number): string {
+  if (added === 0) return 'Les documents de test sont déjà là.';
+  const plural = added > 1 ? 's' : '';
+  return `${added} document${plural} de test ajouté${plural} : retrouve-les sur l’Accueil.`;
+}
+
 export function testResultMessage(result: TestNotificationResult): string {
-  if (result === 'sent') return 'Notification envoyée. Si rien n’apparaît, vérifie les notifications du téléphone pour Carl.';
-  if (result === 'denied') return 'Notifications refusées : autorise-les pour Carl dans les réglages du téléphone, puis réessaie.';
+  if (result === 'sent')
+    return 'Notification envoyée. Si rien n’apparaît, vérifie les notifications du téléphone pour Carl.';
+  if (result === 'denied')
+    return 'Notifications refusées : autorise-les pour Carl dans les réglages du téléphone, puis réessaie.';
   return 'La version web ne peut pas envoyer de notification : teste depuis le téléphone.';
 }
 
@@ -77,13 +87,14 @@ function useNotificationStatus(): [NotificationStatus | null, () => void] {
   return [status, () => setVersion((current) => current + 1)];
 }
 
-/** Réglages : heure du rappel, granularité par défaut, thème, test de notification. */
+/** Réglages : heure du rappel, granularité par défaut, thème, test de notification, documents de test. */
 export function SettingsScreen() {
   const { setPreference } = useTheme();
   const [settings, setSettings] = useState<Settings>(() => getSettings(getDb()));
   const [status, recheckStatus] = useNotificationStatus();
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
+  const [demoMessage, setDemoMessage] = useState<string | null>(null);
   const note = permissionNote(status);
 
   const save = (update: SettingsUpdate) => setSettings(updateSettings(getDb(), update));
@@ -96,6 +107,16 @@ export function SettingsScreen() {
   const changeTheme = (theme: ThemeSetting) => {
     save({ theme });
     setPreference(theme);
+  };
+
+  const addDemoDocuments = () => {
+    try {
+      setDemoMessage(demoLibraryMessage(addDemoLibrary(getDb(), new Date())));
+      void refreshReminders();
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      setDemoMessage(`Les documents de test n’ont pas pu être ajoutés : ${detail}`);
+    }
   };
 
   const testNotification = async () => {
@@ -148,6 +169,21 @@ export function SettingsScreen() {
         {testMessage ? (
           <AppText accessibilityLiveRegion="polite" selectable>
             {testMessage}
+          </AppText>
+        ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="headline" accessibilityRole="header">
+          Documents de test
+        </AppText>
+        <AppText tone="secondary">
+          Seize documents dans six sujets reliés, à divers stades : de quoi voir le réseau se ramifier.
+        </AppText>
+        <Button title="Ajouter des documents de test" variant="outline" icon="add" onPress={addDemoDocuments} />
+        {demoMessage ? (
+          <AppText accessibilityLiveRegion="polite" selectable>
+            {demoMessage}
           </AppText>
         ) : null}
       </View>

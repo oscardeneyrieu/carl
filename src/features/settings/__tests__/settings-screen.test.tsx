@@ -2,12 +2,17 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppState, Text } from 'react-native';
 
-import { getSettings } from '@/db/repositories';
+import { getSettings, listDocuments } from '@/db/repositories';
 import type { CarlDb } from '@/db/types';
 import { notificationStatus, sendTestNotification } from '@/features/reminders/notifications';
 import { refreshReminders } from '@/features/reminders/use-reminders';
 import { ReminderTimeDialogField } from '@/features/settings/reminder-time-dialog';
-import { permissionNote, SettingsScreen, testResultMessage } from '@/features/settings/settings-screen';
+import {
+  demoLibraryMessage,
+  permissionNote,
+  SettingsScreen,
+  testResultMessage,
+} from '@/features/settings/settings-screen';
 import { renderWithTheme } from '@/test-utils/render';
 import { createTestDb } from '@/test-utils/test-db';
 import { useTheme } from '@/theme';
@@ -108,6 +113,23 @@ describe('SettingsScreen', () => {
     expect(await screen.findByText('La notification n’a pas pu être envoyée : canal absent')).toBeTruthy();
   });
 
+  it('adds the test documents once, then says they are already there', async () => {
+    await renderWithTheme(<SettingsScreen />);
+    const button = screen.getByRole('button', { name: 'Ajouter des documents de test' });
+
+    await fireEvent.press(button);
+    const added = listDocuments(mockDb).length;
+
+    expect(added).toBeGreaterThan(10);
+    expect(screen.getByText(demoLibraryMessage(added))).toBeTruthy();
+    expect(refreshReminders).toHaveBeenCalled();
+
+    await fireEvent.press(button);
+
+    expect(listDocuments(mockDb)).toHaveLength(added);
+    expect(screen.getByText('Les documents de test sont déjà là.')).toBeTruthy();
+  });
+
   it('warns when notifications are refused', async () => {
     jest.mocked(notificationStatus).mockResolvedValueOnce('denied');
     await renderWithTheme(<SettingsScreen />);
@@ -151,5 +173,7 @@ describe('messages', () => {
     expect(permissionNote('unsupported')).toMatch(/version web/);
     expect(testResultMessage('denied')).toMatch(/refusées/);
     expect(testResultMessage('unsupported')).toMatch(/version web/);
+    expect(demoLibraryMessage(1)).toBe('1 document de test ajouté : retrouve-les sur l’Accueil.');
+    expect(demoLibraryMessage(16)).toMatch(/^16 documents de test ajoutés/);
   });
 });

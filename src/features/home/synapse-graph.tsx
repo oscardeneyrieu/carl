@@ -25,8 +25,9 @@ const REVEAL = { duration: durations.graphReveal, easing: easings.out, reduceMot
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
-  /** En bas à gauche, à la hauteur du bouton « + Importer ». */
+  /** En bas, de part et d'autre : recentrer à gauche, verrouiller à droite. */
   recenter: { position: 'absolute', left: layout.screenPadding - spacing.md, bottom: spacing.lg },
+  lock: { position: 'absolute', right: layout.screenPadding - spacing.md, bottom: spacing.lg },
 });
 
 export interface SynapseGraphProps {
@@ -35,6 +36,10 @@ export interface SynapseGraphProps {
   insets: { top: number; bottom: number };
   onOpenDocument: (id: number) => void;
   onOpenTopic: (id: number) => void;
+  /** Verrouillé : le graphe ne bouge plus et laisse le glissement entre sections. */
+  locked?: boolean;
+  /** Affiche le bouton de verrou ; sans lui, pas de bouton. */
+  onToggleLock?: () => void;
 }
 
 function useViewport(): ViewportValues {
@@ -75,9 +80,17 @@ function useLaidOut(graph: TopicGraph): { laidOut: GraphLayout; structureKey: st
 
 /**
  * Le réseau des sujets : deux doigts pour zoomer, un doigt pour déplacer, double appui pour
- * recentrer. Le cadrage n'est remis à zéro que si le réseau change de forme ou l'écran de taille.
+ * recentrer. Verrouillé, il reste immobile (les neurones restent cliquables) et le doigt passe
+ * d'une section à l'autre. Le cadrage n'est remis à zéro que si le réseau change de forme ou l'écran de taille.
  */
-export function SynapseGraph({ graph, insets, onOpenDocument, onOpenTopic }: SynapseGraphProps) {
+export function SynapseGraph({
+  graph,
+  insets,
+  onOpenDocument,
+  onOpenTopic,
+  locked = false,
+  onToggleLock,
+}: SynapseGraphProps) {
   const { laidOut, structureKey } = useLaidOut(graph);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const viewport = useViewport();
@@ -117,6 +130,7 @@ export function SynapseGraph({ graph, insets, onOpenDocument, onOpenTopic }: Syn
   const lastPinch = useSharedValue(1);
 
   const pan = Gesture.Pan()
+    .enabled(!locked)
     .averageTouches(true)
     .onStart(() => {
       lastPan.set({ x: 0, y: 0 });
@@ -129,6 +143,7 @@ export function SynapseGraph({ graph, insets, onOpenDocument, onOpenTopic }: Syn
     });
 
   const pinch = Gesture.Pinch()
+    .enabled(!locked)
     .onStart(() => {
       lastPinch.set(1);
     })
@@ -149,6 +164,7 @@ export function SynapseGraph({ graph, insets, onOpenDocument, onOpenTopic }: Syn
 
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
+    .enabled(!locked)
     .onEnd((_event, success) => {
       if (!success || !home) return;
       viewport.scale.set(withTiming(home.scale, REVEAL));
@@ -178,6 +194,16 @@ export function SynapseGraph({ graph, insets, onOpenDocument, onOpenTopic }: Syn
         <View style={styles.recenter}>
           <IconButton icon="focus" label="Recentrer le graphe" onPress={recenter} />
         </View>
+        {onToggleLock ? (
+          <View style={styles.lock}>
+            <IconButton
+              icon={locked ? 'lock' : 'unlock'}
+              label={locked ? 'Déverrouiller le graphe' : 'Verrouiller le graphe'}
+              active={locked}
+              onPress={onToggleLock}
+            />
+          </View>
+        ) : null}
       </View>
     </GestureDetector>
   );

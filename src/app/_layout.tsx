@@ -61,7 +61,6 @@ function ThemedStack() {
       <Stack screenOptions={stackOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="question/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
       </Stack>
     </NavigationThemeProvider>
   );
