@@ -1,56 +1,39 @@
-# Welcome to your Expo app 👋
+# Carl
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile perso d'apprentissage à long terme. On importe un document (PDF, PowerPoint, texte), Carl le découpe en parties courtes et pose des questions ouvertes après chaque partie. Il les repose ensuite selon un calendrier de répétition espacée.
 
-## Get started
+Expo SDK 58, Expo Router, SQLite local (Drizzle). Les routes API Expo appellent Claude côté serveur : la clé Anthropic n'est jamais dans l'app.
 
-1. Install dependencies
+## Démarrer
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm.cmd install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Copie `.env.example` en `.env` et remplis-le. `ANTHROPIC_API_KEY` est nécessaire pour importer. `APP_TOKEN` et `EXPO_PUBLIC_APP_TOKEN` prennent la même valeur, différente de `change-moi`. Ne commite jamais `.env`.
 
-### Other setup steps
+```powershell
+npm.cmd start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Scanne le QR code avec Expo Go, sur le même Wi-Fi que le PC. Loin du PC : voir [docs/utiliser-sans-ordinateur.md](docs/utiliser-sans-ordinateur.md).
 
-## Learn more
+## Vérifier
 
-To learn more about developing your project with Expo, look at the following resources:
+```powershell
+npm.cmd run typecheck
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```powershell
+npm.cmd run lint
+```
 
-## Join the community
+```powershell
+npm.cmd run test:coverage
+```
 
-Join our community of developers creating universal apps.
+## Où regarder
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [docs/plan-mvp.md](docs/plan-mvp.md) : état du projet, étapes, choix validés, cahier des charges, et ce qu'il faut savoir pour reprendre (étape 4).
+- `src/app/` : les routes seulement. Les écrans sont dans `src/features/`, les composants dans `src/components/`, les tokens de design dans `src/theme/`.
+- `docs/captures/` : captures de chaque étape.

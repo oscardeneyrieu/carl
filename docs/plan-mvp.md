@@ -1,6 +1,50 @@
 # Carl — plan du MVP (à reprendre dans une nouvelle session)
 
-## État au 2026-12-08
+## État au 2026-12-09 — reprise à l'étape 4
+
+Dépôt public https://github.com/oscardeneyrieu/carl, branche `main`. Journal des étapes : `.claude/checkpoints.log`.
+
+| Étape | État | Commit |
+|---|---|---|
+| 0. Direction visuelle « Relevé », tokens, composants, galerie | fait | `c194bdd` |
+| 1. Base SQLite + Drizzle, import de texte, questions, lecture | fait | `48f8837` |
+| 2. Répétition espacée, Révision du jour, rappels, Réglages | fait | `ea69492` |
+| 3. Import PDF / PowerPoint, analyse du document, encadrés de questions, curseurs des rappels | fait | `741c708` |
+| Retours après essai sur téléphone : palette B, barre flottante, glissement entre sections, fiche de taille fixe, rappels dans Réviser | fait | `61d56b6` |
+| **4. Graphe d'accueil (Skia + d3-force)** | **à faire** | |
+| 5. Polish | à faire | |
+
+État vérifié au dernier commit : `tsc` et `expo lint` propres, 404 tests Jest qui passent, couverture 93 %.
+
+### Pour démarrer l'étape 4
+
+- **Écran à remplacer** : `src/features/home/home-screen.tsx`. Aujourd'hui, c'est un écran d'attente avec le bouton « Ouvrir Apprendre », le lien vers la galerie et l'engrenage des Réglages. La route est `src/app/(tabs)/(home)/index.tsx`.
+- **Données disponibles** (`src/db/schema.ts`, `src/db/repositories/`) :
+  - `topics` et `topicLinks` : les liens entre sujets viennent des « sujets liés » confirmés à l'import, via `linkTopics` et `listLinkedTopicNames`.
+  - `documents.topicId`, `listDocuments` (titre, sujet, avancement), `countDueQuestions(db, date)` pour le badge « N à réviser ».
+  - Il manque une requête « graphe » qui donne, en une passe, les sujets, leurs documents, les questions dues par document et les liens entre sujets. Elle est à écrire, avec ses tests, dans `src/db/repositories/`.
+- **Les sujets se distinguent par un motif, pas par une teinte** : `topicPatternFor` dans `src/theme/topics.ts` (plein, hachuré, pointillé…) et `TopicMark` dans `src/components/ui/`. Couleurs : seulement les tokens de `src/theme/colors.ts`. Le violet `accent` et le vert acide `highlight` sont toujours des surfaces avec texte brun ; le vert acide sert à ce qui attend, comme « à réviser ».
+- **Dépendances à ajouter** avec `npx.cmd expo install @shopify/react-native-skia d3-force`, plus `@types/d3-force` en dev. Skia est inclus dans Expo Go. Demander avant d'installer.
+- **Conflit de gestes à régler** : les sections se changent en glissant horizontalement (`src/components/navigation/swipe-tabs.tsx`, un `Gesture.Pan` autour de toutes les pages). Sur l'Accueil, le déplacement et le zoom du graphe doivent l'emporter. Option la plus simple : une option d'écran (par exemple `swipeEnabled: false` sur `(home)` dans `src/app/(tabs)/_layout.tsx`), lue par `SwipeTabsContent` pour désactiver le geste quand l'Accueil est actif. Les onglets de la barre restent le moyen d'en sortir.
+- **Bas de l'écran** : la barre de menu flottante (`floating-tab-bar.tsx`) occupe le bas, hauteur 62 pt plus la marge. Le bouton « + Importer » du graphe doit rester au-dessus.
+- **Mouvement** : Reanimated 4 et gesture-handler 3 sont déjà là. Utiliser `.get()`/`.set()` et `scheduleOnRN` (jamais `runOnJS`), et respecter « Réduire les animations ».
+
+### Façon de travailler (rappel)
+
+- **Par étape** : /plan, attendre l'OK, coder, /react-review (react-reviewer + typescript-reviewer), verification-loop PASS, /checkpoint (commit + ligne dans `.claude/checkpoints.log`), push sur `main` sans PR, puis un compte rendu en français avec des captures dans `docs/captures/<étape>/` envoyées à l'utilisateur.
+- **Commit** : `git -c user.email=250573739+oscardeneyrieu@users.noreply.github.com -c user.name=Oscar commit …`. Pas de ligne d'attribution, jamais de force-push, jamais de `.env` ni de clé (dépôt public).
+- **Choix non précisé** : prendre l'option la plus simple et le dire. Ne pas utiliser /orch-build-mvp ni /gan-build.
+- **Comptes et clés** : ne jamais saisir de mot de passe ni de clé pour l'utilisateur. Demander avant toute installation globale, tout téléchargement, tout déploiement ou toute publication.
+
+### Pièges connus
+
+- **Windows** : les scripts `.ps1` sont bloqués, utiliser `npm.cmd` et `npx.cmd`. Prettier n'a pas de config dans le projet : `--single-quote --print-width 120`.
+- **Rendu serveur web (`web.output: server`)** : après l'ajout d'un fichier, une route web peut répondre 500 « Requiring unknown module ». Il faut redémarrer le serveur web, puis réchauffer les routes avec `curl`. Ce problème ne touche pas l'app sur le téléphone.
+- **Captures** : Chrome headless piloté en CDP (Node 22, WebSocket global) sur la version web. Écran 390×844, échelle 2, `prefers-color-scheme: light`. Navigation par URL et clics sur le texte des boutons. Lancer un serveur web séparé (`npx.cmd expo start --web --port 8082`) pour ne pas couper le tunnel du téléphone sur le port 8081.
+- **Tunnel vers le téléphone** : voir `docs/utiliser-sans-ordinateur.md`. Avec le SDK 58, il faut un compte Expo, ou ngrok installé localement avec `--no-save`.
+- **Import sur le téléphone** : il faut un `.env` créé par l'utilisateur à partir de `.env.example`. À la dernière session, il n'existait pas encore.
+
+## État au 2026-12-08 (démarrage, pour mémoire)
 
 - Dossier `C:\Users\OSCAR\Desktop\Claude\Carl` : vide à part `.claude/rules/ecc/` et ce fichier. Pas encore de dépôt git.
 - Plugins installés (scope utilisateur) : `ecc@ecc` 2.2.3 (hooks en mode minimal), `expo@claude-plugins-official` 1.13.9 (skills expo-design-system, expo-native-ui, expo-animation, expo-router, expo-overview, eas-hosting… + serveur MCP Expo `https://mcp.expo.dev/mcp`), `frontend-design@claude-plugins-official` 1.1.1.
@@ -46,40 +90,37 @@
 - **Rappels dans Réviser** : Réviser liste « Rappels à mettre en place » (documents lus) puis « Rappels en cours » (Modifier). Apprendre ne montre plus que l'avancement de lecture (« 2/5 lues », « Lu ») ; la fin de lecture renvoie vers Réviser.
 - **Réaction au toucher** : chaque bouton s'enfonce (0,95) et vibre légèrement à l'appui ; chaque ligne de cours s'éclaire avec un liseré violet et vibre. Les boutons de réponse gardent leur seule vibration.
 
-## Arborescence prévue
+## Arborescence (réelle, au 2026-12-09)
 
 ```
-carl/
-  app/
-    _layout.tsx              polices, thème, migrations SQLite, seed, notifications
-    (tabs)/_layout.tsx       onglets natifs : Accueil · Apprendre · Réviser · Importer
-    (tabs)/index.tsx         accueil : graphe des conglomérats (+ engrenage vers Réglages)
-    (tabs)/learn.tsx         apprendre : documents à lire / à continuer
-    (tabs)/review.tsx        révision du jour + écran de fin
-    (tabs)/import/           choix source → granularité → progression → sujet
-    settings.tsx             réglages (poussé depuis l'accueil)
-    topic/[id].tsx           page sujet
-    document/[id].tsx        lecture partie par partie + cartes
-    gallery.tsx              galerie des composants (étape 0)
-    api/extract+api.ts       unpdf / officeparser
-    api/topic+api.ts         détection du sujet (Haiku)
-    api/generate+api.ts      découpage + questions (Sonnet), un morceau par appel
-  theme/                     tokens : couleurs sémantiques clair/sombre, espacements, rayons, ombres, typo
-  components/ui/             Button, QuestionCard, ProgressBar, ScreenHeader, ListItem, EmptyState, TopicChip
-  components/graph/          rendu Skia + layout d3-force + gestes
-  db/                        schema.ts (Drizzle), migrations/, seed.ts, repositories/
-  lib/                       scheduler.ts (+ tests Jest), notifications.ts, api.ts
-  server/                    prompts, schémas zod, client Anthropic, auth APP_TOKEN (jamais embarqué dans l'app)
-  README.md · .env.example
+src/
+  app/                         routes Expo Router uniquement (fines, elles montent un écran de features/)
+    _layout.tsx                polices, thème, base SQLite, rappels, pile racine
+    (tabs)/_layout.tsx         SwipeTabs : Accueil · Apprendre · Réviser · Importer (glissement + barre flottante)
+    (tabs)/(home)/ learn/ review/ import/   une pile par section
+    document/[id].tsx          lecture en un seul fil + encadrés de questions
+    reminders/[id].tsx         réglage des rappels d'un document (ouvert depuis Réviser)
+    question/[id].tsx          modifier une question (modale)
+    settings.tsx · gallery.tsx
+    api/extract+api.ts · api/analyze+api.ts · api/generate+api.ts
+  components/
+    ui/                        Button, QuestionCard, AnswerBar, ProgressBar, ListItem, EmptyState, StepSlider, TopicChip…
+    navigation/                swipe-tabs, floating-tab-bar, swipe-math, tab-placeholders, tab-stack
+    reading/                   rendu Markdown de la lecture
+  features/                    écrans et hooks par domaine : home, learn, reading, review, reminders, import, settings, gallery
+  db/                          schema.ts (Drizzle), migrations/, seed.ts, repositories/, use-focused-query
+  lib/                         scheduler (TDD), time, reminders, chunk-text, granularity, api…
+  server/                      routes API : Anthropic (clé côté serveur), unpdf, JSZip, zod, auth APP_TOKEN
+  theme/                       palette, couleurs sémantiques clair/sombre, typo, espacements, formes, mouvement, motifs de sujets
 ```
 
 ## Étapes (chacune : /plan → code → /react-review → verification-loop PASS → /checkpoint → arrêt pour validation)
 
-0. Direction visuelle (palette hex, polices, ambiance) → **attendre l'OK** → tokens + 7 composants + écran galerie.
-1. Projet, SQLite + Drizzle (migrations), seed sans clé API, import texte collé → découpage → questions → lecture.
-2. `lib/scheduler.ts` en TDD, Révision du jour, notifications locales quotidiennes + bouton de test.
-3. Import PDF / .pptx (refus propre des PDF scannés), détection + confirmation du sujet, granularité. Agent security-reviewer sur les routes API. Avec les ajouts du 2026-12-09 : analyse du document entier, encadrés de questions dans le texte, curseurs des rappels.
-4. Graphe d'accueil Skia + d3-force : conglomérats, pinch/pan, badge « N à réviser », bouton « + Importer ».
+0. ✅ Direction visuelle (palette hex, polices, ambiance) → **attendre l'OK** → tokens + 7 composants + écran galerie.
+1. ✅ Projet, SQLite + Drizzle (migrations), seed sans clé API, import texte collé → découpage → questions → lecture.
+2. ✅ `lib/scheduler.ts` en TDD, Révision du jour, notifications locales quotidiennes + bouton de test.
+3. ✅ Import PDF / .pptx (refus propre des PDF scannés), détection + confirmation du sujet, granularité. Agent security-reviewer sur les routes API. Avec les ajouts du 2026-12-09 : analyse du document entier, encadrés de questions dans le texte, curseurs des rappels.
+4. **Prochaine.** Graphe d'accueil Skia + d3-force : conglomérats, pinch/pan, badge « N à réviser », bouton « + Importer ». Voir « Pour démarrer l'étape 4 » en haut.
 5. Polish : animations, états vides, mode sombre, accessibilité, audit design-system.
 
 Fin : README, `git init`, `gh repo view carl` puis `gh repo create carl` si besoin, **demander la visibilité (privé par défaut)** avant le push. Ne jamais commiter `.env` ni de clé.
@@ -96,7 +137,7 @@ Fin : README, `git init`, `gh repo view carl` puis `gh repo create carl` si beso
 |---|---|---|
 | Téléphone qui n'atteint pas les routes API du PC (pare-feu Windows, Wi-Fi) | Moyen | Règle pare-feu documentée, `--tunnel`, ou EAS Hosting |
 | `officeparser` / `unpdf` mal empaquetés par Metro côté serveur | Moyen | Repli : XML du .pptx via JSZip |
-| Onglets natifs capricieux dans Expo Go | Faible | Repli sur les onglets JS |
+| Glissement entre sections contre gestes du graphe (Accueil) | Moyen | Désactiver le glissement quand l'Accueil est actif (option d'écran lue par SwipeTabs) |
 | Notifications dans Expo Go | Faible | Locales OK ; permission Android 13 |
 | Migrations Drizzle (import des `.sql`) | Faible | Plugin babel inline-import + extension Metro |
 | Captures d'écran | Moyen | Via la version web quand possible, sinon test Expo Go |
