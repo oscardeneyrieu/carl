@@ -62,6 +62,10 @@ describe('checkAppToken', () => {
   it('refuses everything when the server has no APP_TOKEN', () => {
     expect(checkAppToken(request(`Bearer ${TOKEN}`), undefined)).toMatchObject({ ok: false, status: 500 });
   });
+
+  it('refuses the example value of .env.example, even when the app sends it', () => {
+    expect(checkAppToken(request('Bearer change-moi'), 'change-moi')).toMatchObject({ ok: false, status: 500 });
+  });
 });
 
 describe('buildGenerationPrompt', () => {
@@ -230,7 +234,7 @@ describe('handleGenerate', () => {
     const response = await handleGenerate(post(VALID_INPUT), deps(generate));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: 'Erreur inattendue pendant la génération.' });
+    await expect(response.json()).resolves.toEqual({ error: 'Erreur inattendue côté serveur.' });
     expect(consoleError).toHaveBeenCalled();
   });
 });

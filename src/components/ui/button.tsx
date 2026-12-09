@@ -24,8 +24,8 @@ export interface ButtonProps {
   accessibilityHint?: string;
   /** Libellé lu par le lecteur d'écran quand le titre seul ne suffit pas (ex. « Heure du rappel, 08:00 »). */
   accessibilityLabel?: string;
-  /** radio : option d'un groupe à choix unique, annoncée cochée ou non. */
-  accessibilityRole?: 'button' | 'radio';
+  /** radio : option d'un groupe à choix unique ; checkbox : case à cocher. Annoncées cochées ou non. */
+  accessibilityRole?: 'button' | 'radio' | 'checkbox';
   /** Mise en page seulement (marges, flex) : l'identité visuelle vient de la variante. */
   style?: StyleProp<ViewStyle>;
 }
@@ -103,7 +103,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityState={
-        accessibilityRole === 'radio'
+        accessibilityRole === 'radio' || accessibilityRole === 'checkbox'
           ? { disabled: isInactive, busy: loading, checked: selected ?? false }
           : { disabled: isInactive, busy: loading, selected }
       }

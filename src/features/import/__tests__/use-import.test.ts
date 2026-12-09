@@ -1,16 +1,25 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { getReadingDocument, listDocuments } from '@/db/repositories';
+import { findOrCreateTopic, getReadingDocument, listDocuments, listLinkedTopicNames } from '@/db/repositories';
+import { documents } from '@/db/schema';
 import type { CarlDb } from '@/db/types';
-import type { GenerateRequest } from '@/server/schemas';
+import type { AnalyzeRequest, AnalyzeResponse, GenerateRequest } from '@/server/schemas';
 import { createTestDb } from '@/test-utils/test-db';
 
-import { useImport } from '../use-import';
+import { useImport, type ImportRequest } from '../use-import';
 
 const NOW = new Date('2026-12-09T08:00:00Z');
 const LONG_TEXT = Array.from({ length: 3 }, (_, i) => `${Array.from({ length: 1499 }, () => `m${i}`).join(' ')}.`).join(
   '\n\n',
 );
+const REQUEST: ImportRequest = { text: LONG_TEXT, granularity: 2, sourceType: 'pdf', fallbackTitle: 'cours' };
+const ANALYSIS: AnalyzeResponse = {
+  title: 'Les volcans',
+  topicName: 'Géologie',
+  isExistingTopic: true,
+  relatedTopics: ['Chimie'],
+  keyConcepts: [{ term: 'magma', reason: 'repris dans tout le document' }],
+};
 
 function partFor(request: GenerateRequest) {
   return { parts: [{ title: `Partie ${request.chunkIndex + 1}`, content: 'Texte', questions: [{ prompt: 'Q ?', answer: 'R.' }] }] };
@@ -30,131 +39,141 @@ function deferred<T>() {
 describe('useImport', () => {
   let db: CarlDb;
   const now = () => NOW;
+  let analyze: jest.Mock<Promise<AnalyzeResponse>, [AnalyzeRequest, AbortSignal?]>;
+  let generate: jest.Mock<Promise<ReturnType<typeof partFor>>, [GenerateRequest, AbortSignal?]>;
 
   beforeEach(() => {
     db = createTestDb();
+    findOrCreateTopic(db, 'Géologie', NOW);
+    findOrCreateTopic(db, 'Chimie', NOW);
+    analyze = jest.fn((_request: AnalyzeRequest, _signal?: AbortSignal) => Promise.resolve(ANALYSIS));
+    generate = jest.fn((request: GenerateRequest, _signal?: AbortSignal) => Promise.resolve(partFor(request)));
   });
 
-  it('generates every chunk, saves the document and calls onDone', async () => {
-    const generate = jest.fn((request: GenerateRequest) => Promise.resolve(partFor(request)));
-    const onDone = jest.fn();
-    const { result } = await renderHook(() => useImport(db, generate, { onDone, now }));
-
+  async function startImport(onDone = jest.fn()) {
+    const hook = await renderHook(() => useImport(db, { analyze, generate }, { onDone, now }));
     await act(async () => {
-      result.current.start({ text: LONG_TEXT, title: '  ', granularity: 2 });
+      hook.result.current.start(REQUEST);
     });
+    return { ...hook, onDone };
+  }
 
+  it('analyses the whole text, then generates each chunk with the key concepts', async () => {
+    const { result } = await startImport();
+
+    expect(analyze).toHaveBeenCalledWith({ text: LONG_TEXT, existingTopics: ['Géologie', 'Chimie'] }, expect.anything());
     expect(generate).toHaveBeenCalledTimes(3);
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls.map(([request]) => request.keyConcepts)).toEqual([
+      ANALYSIS.keyConcepts,
+      ANALYSIS.keyConcepts,
+      ANALYSIS.keyConcepts,
+    ]);
+    expect(result.current.state).toEqual({
+      status: 'confirm',
+      proposal: { title: 'Les volcans', topicName: 'Géologie', relatedTopics: ['Chimie'], existingTopics: ['Géologie', 'Chimie'] },
+    });
+  });
+
+  it('saves the confirmed choice: title, new topic linked to existing ones, source type', async () => {
+    const { result, onDone } = await startImport();
+
+    await act(async () => {
+      result.current.confirm({ title: '  Volcans actifs ', topicName: 'Volcanologie', relatedTopics: ['Géologie'] });
+    });
+
     expect(result.current.state).toEqual({ status: 'idle' });
-    const document = getReadingDocument(db, onDone.mock.calls[0][0]);
-    expect(document?.title).toBe('m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0 m0…');
-    expect(document?.sections.map((s) => s.title)).toEqual(['Partie 1', 'Partie 2', 'Partie 3']);
+    const documentId = onDone.mock.calls[0][0] as number;
+    const document = getReadingDocument(db, documentId);
+    expect(document).toMatchObject({ title: 'Volcans actifs', topicName: 'Volcanologie' });
+    expect(document?.sections.map((section) => section.title)).toEqual(['Partie 1', 'Partie 2', 'Partie 3']);
+    expect(db.select({ sourceType: documents.sourceType }).from(documents).get()).toEqual({ sourceType: 'pdf' });
+    const volcanologie = findOrCreateTopic(db, 'Volcanologie', NOW);
+    expect(listLinkedTopicNames(db, volcanologie.id)).toEqual(['Géologie']);
   });
 
-  it('shows progress chunk by chunk', async () => {
-    const pending = deferred<ReturnType<typeof partFor>>();
-    const generate = jest.fn(() => pending.promise);
-    const { result } = await renderHook(() => useImport(db, generate, { onDone: jest.fn(), now }));
+  it('falls back to the proposed title when the title is cleared', async () => {
+    const { result, onDone } = await startImport();
 
     await act(async () => {
-      result.current.start({ text: 'Un texte court.', title: 'Titre', granularity: 1 });
+      result.current.confirm({ title: ' ', topicName: 'Géologie', relatedTopics: [] });
     });
 
-    expect(result.current.state).toEqual({ status: 'running', current: 1, total: 1 });
-    await act(async () => pending.resolve(partFor({ text: '', granularity: 1, chunkIndex: 0, chunkCount: 1 })));
+    expect(getReadingDocument(db, onDone.mock.calls[0][0] as number)?.title).toBe('Les volcans');
   });
 
-  it('stops on a failed chunk and resumes there on retry', async () => {
-    const generate = jest
-      .fn((request: GenerateRequest) => Promise.resolve(partFor(request)))
-      .mockImplementationOnce((request: GenerateRequest) => Promise.resolve(partFor(request)))
-      .mockImplementationOnce(() => Promise.reject(new Error('Serveur injoignable')));
-    const onDone = jest.fn();
-    const { result } = await renderHook(() => useImport(db, generate, { onDone, now }));
+  it('shows the analysis step, then the chunk progress', async () => {
+    const analysis = deferred<AnalyzeResponse>();
+    const chunk = deferred<ReturnType<typeof partFor>>();
+    analyze.mockImplementation(() => analysis.promise);
+    generate.mockImplementation(() => chunk.promise);
+    const { result } = await startImport();
 
-    await act(async () => {
-      result.current.start({ text: LONG_TEXT, title: 'Long', granularity: 2 });
-    });
-    expect(result.current.state).toEqual({ status: 'error', stage: 'generation', message: 'Serveur injoignable', current: 2, total: 3 });
+    expect(result.current.state).toEqual({ status: 'analyzing' });
+    await act(async () => analysis.resolve(ANALYSIS));
+    expect(result.current.state).toEqual({ status: 'generating', current: 1, total: 3 });
+  });
 
-    await act(async () => {
-      result.current.retry();
-    });
+  it('retries a failed analysis without generating anything yet', async () => {
+    analyze.mockRejectedValueOnce(new Error('Serveur saturé'));
+    const { result } = await startImport();
 
+    expect(result.current.state).toMatchObject({ status: 'error', stage: 'analysis', message: 'Serveur saturé' });
+    expect(generate).not.toHaveBeenCalled();
+
+    await act(async () => result.current.retry());
+    expect(analyze).toHaveBeenCalledTimes(2);
+    expect(result.current.state.status).toBe('confirm');
+  });
+
+  it('resumes at the failed chunk without analysing again', async () => {
+    generate.mockImplementation((request: GenerateRequest) =>
+      request.chunkIndex === 1 ? Promise.reject(new Error('Coupure')) : Promise.resolve(partFor(request)),
+    );
+    const { result } = await startImport();
+    expect(result.current.state).toEqual({ status: 'error', stage: 'generation', message: 'Coupure', current: 2, total: 3 });
+
+    generate.mockImplementation((request: GenerateRequest) => Promise.resolve(partFor(request)));
+    await act(async () => result.current.retry());
+
+    expect(analyze).toHaveBeenCalledTimes(1);
     expect(generate.mock.calls.map(([request]) => request.chunkIndex)).toEqual([0, 1, 1, 2]);
-    expect(onDone).toHaveBeenCalledTimes(1);
-    expect(getReadingDocument(db, onDone.mock.calls[0][0])?.sections).toHaveLength(3);
+    expect(result.current.state.status).toBe('confirm');
   });
 
   it('refuses an empty text', async () => {
-    const generate = jest.fn();
-    const { result } = await renderHook(() => useImport(db, generate, { onDone: jest.fn(), now }));
+    const hook = await renderHook(() => useImport(db, { analyze, generate }, { onDone: jest.fn(), now }));
 
-    await act(async () => {
-      result.current.start({ text: '   ', title: '', granularity: 2 });
-    });
+    await act(async () => hook.result.current.start({ ...REQUEST, text: '   ' }));
 
-    expect(result.current.state).toMatchObject({ status: 'error', message: 'Le texte est vide.' });
-    expect(generate).not.toHaveBeenCalled();
+    expect(hook.result.current.state).toMatchObject({ status: 'error', message: 'Le texte est vide.' });
+    expect(analyze).not.toHaveBeenCalled();
   });
 
-  it('cancels a running import without saving anything', async () => {
-    const pending = deferred<ReturnType<typeof partFor>>();
-    const onDone = jest.fn();
-    const { result } = await renderHook(() => useImport(db, () => pending.promise, { onDone, now }));
+  it('cancels a running import without saving anything, and ignores a late answer', async () => {
+    const chunk = deferred<ReturnType<typeof partFor>>();
+    generate.mockImplementation(() => chunk.promise);
+    const { result } = await startImport();
 
-    await act(async () => {
-      result.current.start({ text: 'Un texte.', title: '', granularity: 2 });
-    });
-    await act(async () => {
-      result.current.cancel();
-    });
-    await act(async () => pending.resolve(partFor({ text: '', granularity: 2, chunkIndex: 0, chunkCount: 1 })));
+    await act(async () => result.current.cancel());
+    await act(async () => chunk.reject(new Error('trop tard')));
 
     expect(result.current.state).toEqual({ status: 'idle' });
-    expect(onDone).not.toHaveBeenCalled();
     expect(listDocuments(db)).toEqual([]);
   });
 
-  it('ignores a failure that arrives after cancelling', async () => {
-    const pending = deferred<ReturnType<typeof partFor>>();
-    const { result } = await renderHook(() => useImport(db, () => pending.promise, { onDone: jest.fn(), now }));
-
-    await act(async () => {
-      result.current.start({ text: 'Un texte.', title: '', granularity: 2 });
+  it('stays on the confirmation with a message when saving fails', async () => {
+    const { result, onDone } = await startImport();
+    const transaction = jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disque plein');
     });
-    await act(async () => result.current.cancel());
-    await act(async () => pending.reject(new Error('trop tard')));
 
-    expect(result.current.state).toEqual({ status: 'idle' });
-  });
+    await act(async () => result.current.confirm({ title: 'T', topicName: 'Géologie', relatedTopics: [] }));
 
-  it('keeps generated parts when saving fails, and retry only saves again', async () => {
-    const generate = jest.fn((request: GenerateRequest) => Promise.resolve(partFor(request)));
-    const onDone = jest.fn();
-    let failSave = true;
-    const flakyDb = new Proxy(db, {
-      get(target, property, receiver) {
-        if (property === 'transaction' && failSave) {
-          return () => {
-            throw new Error('disque plein');
-          };
-        }
-        return Reflect.get(target, property, receiver);
-      },
-    });
-    const { result } = await renderHook(() => useImport(flakyDb, generate, { onDone, now }));
+    expect(result.current.state).toMatchObject({ status: 'confirm', saveError: expect.stringMatching(/Enregistrement impossible/) });
+    expect(onDone).not.toHaveBeenCalled();
+    transaction.mockRestore();
 
-    await act(async () => {
-      result.current.start({ text: 'Un texte.', title: 'T', granularity: 2 });
-    });
-    expect(result.current.state).toMatchObject({ status: 'error', stage: 'save', message: 'Enregistrement impossible sur le téléphone.' });
-
-    failSave = false;
-    await act(async () => result.current.retry());
-
-    expect(generate).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.confirm({ title: 'T', topicName: 'Géologie', relatedTopics: [] }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

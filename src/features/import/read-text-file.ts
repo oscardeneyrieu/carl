@@ -34,7 +34,7 @@ export async function pickTextFile(): Promise<PickedText | null> {
   const asset = result.assets[0];
   if (!asset) return null;
   if (!ACCEPTED_EXTENSIONS.test(asset.name)) {
-    throw new TextFileError('Choisis un fichier .txt ou .md. Le PDF et le PowerPoint arrivent bientôt.');
+    throw new TextFileError('Choisis un fichier .txt ou .md (ou passe par PDF ou PowerPoint).');
   }
   if (asset.size !== undefined && asset.size > MAX_TEXT_FILE_BYTES) {
     throw new TextFileError('Ce fichier est trop gros (2 Mo au maximum).');

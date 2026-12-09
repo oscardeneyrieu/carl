@@ -10,6 +10,8 @@ import {
   getSettings,
   listDocuments,
   markSectionRead,
+  DEFAULT_REVIEW_SETTINGS,
+  startReminders,
   updateQuestion,
 } from '@/db/repositories';
 import { questions, reviewStates } from '@/db/schema';
@@ -75,7 +77,7 @@ describe('repositories', () => {
       expect(getReadingDocument(db, 999)).toBeNull();
     });
 
-    it('treats a part without questions as read', () => {
+    it('counts a part without questions as read once it was passed', () => {
       const topic = findOrCreateTopic(db, 'Sujet', NOW);
       const id = createDocument(
         db,
@@ -89,15 +91,29 @@ describe('repositories', () => {
         NOW,
       );
 
+      expect(getReadingDocument(db, id)?.sections[0].read).toBe(false);
+      markSectionRead(db, getReadingDocument(db, id)!.sections[0].id, NOW);
+
       expect(getReadingDocument(db, id)?.sections[0].read).toBe(true);
-      expect(listDocuments(db)[0]).toMatchObject({ sectionCount: 1, readCount: 1, questionCount: 0 });
+      expect(listDocuments(db)[0]).toMatchObject({ sectionCount: 1, readCount: 1, questionCount: 0, remindersStarted: false });
     });
   });
 
   describe('markSectionRead', () => {
-    it('moves the part questions to step 1, due one day later, and leaves other parts alone', () => {
+    it('marks the part read but waits for the end of the reading to plan its questions', () => {
+      const id = createSample(db);
+      const first = getReadingDocument(db, id)!.sections[0];
+
+      markSectionRead(db, first.id, NOW);
+
+      expect(getReadingDocument(db, id)!.sections[0].read).toBe(true);
+      expect(db.select().from(reviewStates).all().every((state) => state.step === 0)).toBe(true);
+    });
+
+    it('plans the part questions right away once the reminders run, and leaves other parts alone', () => {
       const id = createSample(db);
       const [first, second] = getReadingDocument(db, id)!.sections;
+      startReminders(db, id, DEFAULT_REVIEW_SETTINGS, NOW);
 
       markSectionRead(db, first.id, NOW);
 
@@ -121,6 +137,7 @@ describe('repositories', () => {
       const id = createSample(db);
       const first = getReadingDocument(db, id)!.sections[0];
       markSectionRead(db, first.id, NOW);
+      startReminders(db, id, DEFAULT_REVIEW_SETTINGS, NOW);
 
       markSectionRead(db, first.id, new Date(NOW.getTime() + 5 * DAY_MS));
 

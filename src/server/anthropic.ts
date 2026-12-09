@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { z } from 'zod';
 
 import { FALLBACK_BETA, GENERATION_MAX_TOKENS, MODELS } from './config';
 import { buildGenerationPrompt, GENERATION_SYSTEM_PROMPT } from './prompts';
@@ -35,9 +36,9 @@ function getClient(): Anthropic {
 /** Trace côté serveur seulement : l'app ne reçoit que le message générique. */
 function logUpstreamError(error: unknown): void {
   if (error instanceof Anthropic.APIError) {
-    console.error('[generate] Anthropic', error.status, error.requestID ?? '', error.message);
+    console.error('[claude] Anthropic', error.status, error.requestID ?? '', error.message);
   } else if (!(error instanceof GenerationError)) {
-    console.error('[generate] erreur inattendue', error);
+    console.error('[claude] erreur inattendue', error instanceof Error ? `${error.name}: ${error.message}` : typeof error);
   }
 }
 
@@ -79,14 +80,14 @@ export function cleanOutput(output: ModelOutput): GenerateResponse {
   return result.data;
 }
 
-function parseModelText(text: string): ModelOutput {
+function parseModelText<T>(text: string, schema: z.ZodType<T>): T {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
     throw new GenerationError('Réponse illisible de Claude : réessaie.', 502);
   }
-  const result = modelOutputSchema.safeParse(json);
+  const result = schema.safeParse(json);
   if (!result.success) throw new GenerationError('Réponse de Claude dans un format inattendu : réessaie.', 502);
   return result.data;
 }
@@ -97,20 +98,30 @@ export interface GenerateOptions {
   client?: Anthropic;
 }
 
-/** Découpe un morceau en parties titrées et écrit les questions (Sonnet, sortie JSON structurée). */
-export async function generateParts(input: GenerateRequest, options: GenerateOptions = {}): Promise<GenerateResponse> {
+export interface StructuredCall<T> {
+  model: string;
+  maxTokens: number;
+  system: string;
+  user: string;
+  schema: z.ZodType<T>;
+  /** Fin de phrase des erreurs : « ce morceau », « ce document »… */
+  subject: string;
+}
+
+/** Appel Claude à sortie JSON structurée (repli serveur activé), validée avec zod. */
+export async function requestStructured<T>(call: StructuredCall<T>, options: GenerateOptions = {}): Promise<T> {
   const anthropic = options.client ?? getClient();
   let message: Anthropic.Beta.BetaMessage;
   try {
     message = await anthropic.beta.messages.create(
       {
-        model: MODELS.generation,
-        max_tokens: GENERATION_MAX_TOKENS,
+        model: call.model,
+        max_tokens: call.maxTokens,
         betas: [FALLBACK_BETA],
         fallbacks: 'default',
-        system: GENERATION_SYSTEM_PROMPT,
-        messages: [{ role: 'user', content: buildGenerationPrompt(input) }],
-        output_config: { format: betaZodOutputFormat(modelOutputSchema) },
+        system: call.system,
+        messages: [{ role: 'user', content: call.user }],
+        output_config: { format: betaZodOutputFormat(call.schema) },
       },
       { signal: options.signal },
     );
@@ -120,15 +131,31 @@ export async function generateParts(input: GenerateRequest, options: GenerateOpt
   }
 
   if (message.stop_reason === 'refusal') {
-    throw new GenerationError('Claude a refusé de traiter ce morceau.', 422);
+    throw new GenerationError(`Claude a refusé de traiter ${call.subject}.`, 422);
   }
   if (message.stop_reason === 'max_tokens') {
-    throw new GenerationError('Morceau trop long pour une seule réponse : découpe le texte en plus petits morceaux.', 422);
+    throw new GenerationError(`Réponse trop longue pour ${call.subject} : découpe le texte en plus petits morceaux.`, 422);
   }
 
   const text = message.content
     .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === 'text')
     .map((block) => block.text)
     .join('');
-  return cleanOutput(parseModelText(text));
+  return parseModelText(text, call.schema);
+}
+
+/** Découpe un morceau en parties titrées et écrit les questions (Sonnet, sortie JSON structurée). */
+export async function generateParts(input: GenerateRequest, options: GenerateOptions = {}): Promise<GenerateResponse> {
+  const output = await requestStructured(
+    {
+      model: MODELS.generation,
+      maxTokens: GENERATION_MAX_TOKENS,
+      system: GENERATION_SYSTEM_PROMPT,
+      user: buildGenerationPrompt(input),
+      schema: modelOutputSchema,
+      subject: 'ce morceau',
+    },
+    options,
+  );
+  return cleanOutput(output);
 }

@@ -10,5 +10,6 @@ export { PressableScale, type PressableScaleProps } from './pressable-scale';
 export { ProgressBar, clampProgress, type ProgressBarProps } from './progress-bar';
 export { QuestionCard, type QuestionCardProps } from './question-card';
 export { ScreenHeader, type ScreenHeaderProps } from './screen-header';
+export { StepSlider, type StepSliderProps, type StepSliderStop } from './step-slider';
 export { TopicChip, type TopicChipProps } from './topic-chip';
 export { TopicMark, type TopicMarkProps } from './topic-mark';

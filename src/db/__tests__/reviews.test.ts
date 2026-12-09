@@ -10,6 +10,8 @@ import {
   markSectionRead,
   nextReviewDate,
   recordReview,
+  DEFAULT_REVIEW_SETTINGS,
+  startReminders,
   updateSettings,
 } from '@/db/repositories';
 import { reviewLogs, reviewStates } from '@/db/schema';
@@ -42,6 +44,7 @@ function readFirstPart(): { dueIds: number[]; unreadIds: number[] } {
   );
   const [first, second] = getReadingDocument(db, documentId)!.sections;
   markSectionRead(db, first.id, NOW);
+  startReminders(db, documentId, DEFAULT_REVIEW_SETTINGS, NOW);
   return { dueIds: first.questions.map((q) => q.id), unreadIds: second.questions.map((q) => q.id) };
 }
 

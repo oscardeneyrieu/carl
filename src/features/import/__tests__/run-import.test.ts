@@ -63,16 +63,21 @@ describe('generateAllChunks', () => {
 });
 
 describe('saveImportedDocument', () => {
-  it('stores the document in the « À classer » topic as a text source', () => {
+  const base = { title: 'Notes', granularity: 1, sourceType: 'text', relatedTopics: [] } as const;
+
+  it('stores the document in the chosen topic', () => {
     const db = createTestDb();
 
-    saveImportedDocument(db, { title: 'Notes', granularity: 1, parts: [part('A'), part('B')] }, new Date());
+    saveImportedDocument(db, { ...base, topicName: 'Biologie', parts: [part('A'), part('B')] }, new Date());
 
-    expect(listDocuments(db)[0]).toMatchObject({
-      title: 'Notes',
-      topicName: 'À classer',
-      sectionCount: 2,
-      questionCount: 2,
-    });
+    expect(listDocuments(db)[0]).toMatchObject({ title: 'Notes', topicName: 'Biologie', sectionCount: 2, questionCount: 2 });
+  });
+
+  it('falls back to « À classer » without a topic name', () => {
+    const db = createTestDb();
+
+    saveImportedDocument(db, { ...base, topicName: '  ', parts: [part('A')] }, new Date());
+
+    expect(listDocuments(db)[0].topicName).toBe('À classer');
   });
 });

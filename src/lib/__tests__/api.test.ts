@@ -1,4 +1,12 @@
-import { ApiError, apiBaseUrl, generateChunk, readApiEnvironment, type ApiEnvironment } from '@/lib/api';
+import {
+  analyzeText,
+  ApiError,
+  apiBaseUrl,
+  extractFile,
+  generateChunk,
+  readApiEnvironment,
+  type ApiEnvironment,
+} from '@/lib/api';
 import { parseIdParam } from '@/lib/route-params';
 import { addDays, DAY_MS } from '@/lib/time';
 
@@ -23,6 +31,12 @@ describe('apiBaseUrl', () => {
 
   it('falls back to the dev server address on a phone', () => {
     expect(apiBaseUrl(ENV)).toBe('http://192.168.1.20:8081');
+  });
+
+  it('uses https through an Expo tunnel', () => {
+    expect(apiBaseUrl({ ...ENV, hostUri: 'abc-oscar-8081.exp.direct' })).toBe('https://abc-oscar-8081.exp.direct');
+    expect(apiBaseUrl({ ...ENV, hostUri: 'abc-oscar-8081.exp.direct:443' })).toBe('https://abc-oscar-8081.exp.direct:443');
+    expect(apiBaseUrl({ ...ENV, hostUri: 'abcexpxdirect' })).toBe('http://abcexpxdirect');
   });
 
   it('explains what to set when no address is known', () => {
@@ -74,7 +88,7 @@ describe('generateChunk', () => {
   it('explains a network failure', async () => {
     const fetchImpl = jest.fn(() => Promise.reject(new TypeError('Network request failed')));
 
-    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl })).rejects.toThrow(/même Wi-Fi/);
+    await expect(generateChunk(REQUEST, { env: ENV, fetchImpl })).rejects.toThrow(/Impossible de joindre le serveur/);
   });
 
   it('rethrows the abort error when cancelled', async () => {
@@ -98,6 +112,73 @@ describe('generateChunk', () => {
     ['unexpected shape', jsonResponse({ parts: [] }), /format inattendu/],
   ])('rejects an %s response', async (_label, response, message) => {
     await expect(generateChunk(REQUEST, { env: ENV, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow(message);
+  });
+});
+
+describe('analyzeText', () => {
+  const ANALYSIS = {
+    title: 'Les volcans',
+    topicName: 'Géologie',
+    isExistingTopic: true,
+    relatedTopics: [],
+    keyConcepts: [{ term: 'magma', reason: 'repris partout' }],
+  };
+
+  it('posts the whole text with the topics already known', async () => {
+    const fetchImpl = jest.fn(() => Promise.resolve(jsonResponse(ANALYSIS)));
+    const request = { text: 'Texte', existingTopics: ['Géologie'] };
+
+    await expect(analyzeText(request, { env: ENV, fetchImpl })).resolves.toEqual(ANALYSIS);
+
+    expect(fetchImpl).toHaveBeenCalledWith('http://192.168.1.20:8081/api/analyze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer jeton' },
+      body: JSON.stringify(request),
+      signal: undefined,
+    });
+  });
+});
+
+describe('extractFile', () => {
+  const EXTRACTED = { text: 'Texte du PDF', sourceType: 'pdf', pageCount: 3 };
+
+  function sentForm(fetchImpl: jest.Mock): FormData {
+    const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toEqual({ authorization: 'Bearer jeton' });
+    return init.body as FormData;
+  }
+
+  it('uploads the picked file by its uri on a phone', async () => {
+    const fetchImpl = jest.fn(() => Promise.resolve(jsonResponse(EXTRACTED)));
+    // Le FormData de Node (tests) ne garde pas la forme { uri } propre à React Native.
+    const append = jest.spyOn(FormData.prototype, 'append');
+
+    await expect(
+      extractFile({ name: 'cours.pdf', uri: 'file:///cache/cours.pdf', mimeType: 'application/pdf' }, { env: ENV, fetchImpl }),
+    ).resolves.toEqual(EXTRACTED);
+
+    expect((fetchImpl.mock.calls[0] as unknown[])[0]).toBe('http://192.168.1.20:8081/api/extract');
+    expect(sentForm(fetchImpl)).toBeInstanceOf(FormData);
+    expect(append).toHaveBeenCalledWith('file', { uri: 'file:///cache/cours.pdf', name: 'cours.pdf', type: 'application/pdf' });
+    append.mockRestore();
+  });
+
+  it('uploads the browser file object on the web', async () => {
+    const fetchImpl = jest.fn(() => Promise.resolve(jsonResponse(EXTRACTED)));
+    const file = new Blob(['%PDF-'], { type: 'application/pdf' });
+
+    await extractFile({ name: 'cours.pdf', uri: 'blob:x', file }, { env: ENV, fetchImpl });
+
+    expect(sentForm(fetchImpl).get('file')).toBeTruthy();
+  });
+
+  it('shows the server refusal (scanned PDF)', async () => {
+    const fetchImpl = jest.fn(() => Promise.resolve(jsonResponse({ error: 'PDF scanné' }, 422)));
+
+    await expect(extractFile({ name: 'scan.pdf', uri: 'file:///scan.pdf' }, { env: ENV, fetchImpl })).rejects.toMatchObject({
+      message: 'PDF scanné',
+      status: 422,
+    });
   });
 });
 

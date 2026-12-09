@@ -17,6 +17,26 @@
 - **Palette imposée (2026-12-08), remplace toutes les couleurs précédentes** : uniquement brun `#2C1511`, rose `#F3E5E2`, cyan `#5BC0D2`, plus des transparences de ces trois couleurs pour les surfaces, traits et textes secondaires. Contrastes : brun/rose 14:1, cyan/brun 8,1:1, cyan/rose 1,7:1. Règle : le cyan n'est jamais du texte sur le rose ; c'est une surface pleine avec texte brun (et trait brun en mode clair), réservée à l'action (à réviser, « Je savais », section active). Les sujets du graphe se distinguent par un motif (plein, hachuré, pointillé) et leur nom, pas par une teinte. La structure (Minéral, Relevé ou Affiche) reste à choisir.
 - **Couleurs (historique)** : pas de terracotta. Mode sombre en gris anthracite (validé). Orange vif comme couleur d'accent et de contraste, associé à un vert (ou une couleur complémentaire) pour la maîtrise et la réussite.
 
+## Ajouts validés (2026-12-09), réalisés à l'étape 3
+
+- **Questions dans le fil du texte** : la lecture est un seul défilement. Chaque partie se termine par un encadré « 3 questions sur cette partie », qui s'ouvre au toucher. La fiche question s'affiche dans l'encadré, et la barre de réponse reste fixée en bas de l'écran. Une fois l'encadré fait, il se replie (« 3 questions faites ») et la partie suivante apparaît. On reprend à la première partie non lue. L'appui long (modifier, supprimer) est conservé.
+- **Questions pensées sur le document entier** : `/api/analyze` lit tout le texte (600 000 caractères au plus) avant les questions.
+  - Haiku propose le titre, le sujet et les sujets liés, à partir du début du texte.
+  - Sonnet repère au plus 30 « notions socles » : des termes que la suite du document réutilise comme acquis.
+  - Ces notions sont envoyées avec chaque morceau à `/api/generate`, pour que les questions les ancrent.
+  - Le coût d'un import est environ multiplié par 2.
+- **Rappels réglés en fin de lecture**, par document, avec trois curseurs à crans :
+  - **Questions par séance** : 3 / 5 / 10 / 20 / Toutes (par défaut, Toutes).
+  - **Fréquence** : ×0,5 / ×0,75 / ×1 / ×1,5 / ×2 sur les intervalles (par défaut, ×1). Une phrase en direct décrit le rythme : « demain, puis 7 j, 1 mois… ».
+  - **Récurrence** : jusqu'à 1 mois / 3 mois / 6 mois / 1 an, ou Toujours, une fois par an (par défaut, 1 an).
+
+  L'écran se rouvre depuis le document. Tant que les rappels ne sont pas en place, les questions du document ne sont pas révisées. Les réponses de la première lecture ne changent pas le calendrier.
+- **Import** : on choisit d'abord la source (PDF, PowerPoint, texte), puis la granularité. La progression passe par « Lecture du fichier », « Analyse du document », puis « Morceau 3/8 ». À la fin, on confirme le titre, le sujet (existant ou nouveau) et les sujets liés, qui deviennent des liens entre sujets.
+- **PowerPoint lu avec JSZip** (XML des diapositives et des notes) au lieu d'`officeparser` : plus léger, sans dépendance Node lourde dans le bundle serveur. PDF lu avec `unpdf`. Un PDF scanné (presque pas de texte par page) est refusé avec un message clair. Taille limite : 20 Mo.
+- **Utiliser l'app loin du PC** : voir `docs/utiliser-sans-ordinateur.md`.
+  - Tunnel `npm run start:tunnel` : lien `exp://` ou QR code, le PC reste allumé.
+  - Ou serveur sur EAS Hosting et app sur EAS Update : le PC peut être éteint.
+
 ## Arborescence prévue
 
 ```
@@ -49,7 +69,7 @@ carl/
 0. Direction visuelle (palette hex, polices, ambiance) → **attendre l'OK** → tokens + 7 composants + écran galerie.
 1. Projet, SQLite + Drizzle (migrations), seed sans clé API, import texte collé → découpage → questions → lecture.
 2. `lib/scheduler.ts` en TDD, Révision du jour, notifications locales quotidiennes + bouton de test.
-3. Import PDF / .pptx (refus propre des PDF scannés), détection + confirmation du sujet, granularité. Agent security-reviewer sur les routes API.
+3. Import PDF / .pptx (refus propre des PDF scannés), détection + confirmation du sujet, granularité. Agent security-reviewer sur les routes API. Avec les ajouts du 2026-12-09 : analyse du document entier, encadrés de questions dans le texte, curseurs des rappels.
 4. Graphe d'accueil Skia + d3-force : conglomérats, pinch/pan, badge « N à réviser », bouton « + Importer ».
 5. Polish : animations, états vides, mode sombre, accessibilité, audit design-system.
 

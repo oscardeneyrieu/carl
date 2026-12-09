@@ -2,7 +2,14 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert, StyleSheet } from 'react-native';
 
 import { MarkdownView } from '@/components/reading/markdown-view';
-import { getQuestion, getReadingDocument, listDocuments } from '@/db/repositories';
+import {
+  DEFAULT_REVIEW_SETTINGS,
+  getQuestion,
+  getReadingDocument,
+  listDocuments,
+  markSectionRead,
+  startReminders,
+} from '@/db/repositories';
 import { reviewStates } from '@/db/schema';
 import { seedIfEmpty } from '@/db/seed';
 import type { CarlDb } from '@/db/types';
@@ -16,6 +23,7 @@ let mockDb: CarlDb;
 
 jest.mock('expo-router', () => jest.requireActual('@/test-utils/expo-router-mock').expoRouterMock);
 jest.mock('@/db/client', () => ({ getDb: () => mockDb }));
+jest.mock('@/features/reminders/use-reminders', () => ({ refreshReminders: jest.fn(() => Promise.resolve()) }));
 
 function seededDocumentId(): number {
   seedIfEmpty(mockDb, new Date());
@@ -35,25 +43,63 @@ beforeEach(() => {
 });
 
 describe('ReadingScreen', () => {
-  it('reads every part then its questions, scheduling them for tomorrow', async () => {
+  it('reads the parts in one scroll, each closed by its question box, then offers the reminders', async () => {
     const id = seededDocumentId();
     const document = getReadingDocument(mockDb, id)!;
     await renderWithTheme(<ReadingScreen documentId={id} />);
 
     expect(screen.getByRole('header', { name: 'La courbe de l’oubli' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Passer aux 4 questions' }));
+    expect(screen.queryByRole('header', { name: 'Espacer et se tester' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voir la réponse' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: '4 questions sur cette partie' }));
+    expect(screen.getByText('Question 1 / 4')).toBeTruthy();
     expect(screen.getByText(document.sections[0].questions[0].prompt)).toBeTruthy();
     await answerAll(4);
 
+    expect(screen.getByText('4 questions faites')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Espacer et se tester' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Passer aux 3 questions' }));
+    await fireEvent.press(screen.getByRole('button', { name: '3 questions sur cette partie' }));
     await answerAll(3);
 
     expect(screen.getByText('Document lu')).toBeTruthy();
-    expect(mockDb.select().from(reviewStates).all().every((state) => state.step === 1 && state.dueAt !== null)).toBe(true);
+    // Première lecture faite, rappels pas encore en place : rien n'est planifié.
+    expect(mockDb.select().from(reviewStates).all().every((state) => state.step === 0)).toBe(true);
+    expect(getReadingDocument(mockDb, id)!.sections.every((section) => section.read)).toBe(true);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Relire depuis le début' }));
-    expect(screen.getByRole('header', { name: 'La courbe de l’oubli' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mettre en place les rappels' }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/reminders/[id]', params: { id: String(id) } });
+  });
+
+  it('resumes at the first unread part, after the parts already read', async () => {
+    const id = seededDocumentId();
+    markSectionRead(mockDb, getReadingDocument(mockDb, id)!.sections[0].id, new Date());
+    await renderWithTheme(<ReadingScreen documentId={id} />);
+
+    expect(screen.getByText('4 questions faites')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '3 questions sur cette partie' })).toBeTruthy();
+  });
+
+  it('closes the box without answering', async () => {
+    const id = seededDocumentId();
+    await renderWithTheme(<ReadingScreen documentId={id} />);
+    await fireEvent.press(screen.getByRole('button', { name: '4 questions sur cette partie' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Fermer l’encadré' }));
+
+    expect(screen.queryByRole('button', { name: 'Voir la réponse' })).toBeNull();
+    expect(screen.getByRole('button', { name: '4 questions sur cette partie' })).toBeTruthy();
+  });
+
+  it('offers to change the reminders once they run', async () => {
+    const id = seededDocumentId();
+    for (const section of getReadingDocument(mockDb, id)!.sections) markSectionRead(mockDb, section.id, new Date());
+    startReminders(mockDb, id, DEFAULT_REVIEW_SETTINGS, new Date());
+    await renderWithTheme(<ReadingScreen documentId={id} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Modifier les rappels' }));
+
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/reminders/[id]', params: { id: String(id) } });
   });
 
   it('opens the edit modal or deletes a question from its long-press menu', async () => {
@@ -61,7 +107,7 @@ describe('ReadingScreen', () => {
     const question = getReadingDocument(mockDb, id)!.sections[0].questions[0];
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderWithTheme(<ReadingScreen documentId={id} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Passer aux 4 questions' }));
+    await fireEvent.press(screen.getByRole('button', { name: '4 questions sur cette partie' }));
 
     await fireEvent(screen.getByText(question.prompt), 'longPress');
     const menu = alert.mock.calls[0][2] ?? [];
@@ -74,6 +120,7 @@ describe('ReadingScreen', () => {
 
     expect(getQuestion(mockDb, question.id)).toBeNull();
     expect(screen.queryByText(question.prompt)).toBeNull();
+    expect(screen.getByText('Question 1 / 3')).toBeTruthy();
   });
 
   it('shows a clear message for an unknown document', async () => {

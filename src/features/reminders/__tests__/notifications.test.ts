@@ -1,6 +1,14 @@
 import * as Notifications from 'expo-notifications';
 
-import { createDocument, findOrCreateTopic, getReadingDocument, markSectionRead, updateSettings } from '@/db/repositories';
+import {
+  createDocument,
+  DEFAULT_REVIEW_SETTINGS,
+  findOrCreateTopic,
+  getReadingDocument,
+  markSectionRead,
+  startReminders,
+  updateSettings,
+} from '@/db/repositories';
 import type { CarlDb } from '@/db/types';
 import {
   configureNotifications,
@@ -52,6 +60,7 @@ function seedDue(db: CarlDb, now: Date) {
     now,
   );
   markSectionRead(db, getReadingDocument(db, id)!.sections[0].id, now);
+  startReminders(db, id, DEFAULT_REVIEW_SETTINGS, now);
 }
 
 const NOW = new Date(2026, 11, 9, 7, 0);

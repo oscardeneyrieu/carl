@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import type { TopicPattern } from '@/theme/topics';
 
@@ -42,6 +42,14 @@ export const documents = sqliteTable(
     sourceType: text('source_type', { enum: ['pdf', 'pptx', 'text'] }).notNull(),
     granularity: integer('granularity').$type<Granularity>().notNull(),
     createdAt: createdAt(),
+    /** Rappels mis en place en fin de lecture ; `null` : pas encore, ses questions ne sont pas révisées. */
+    remindersStartedAt: integer('reminders_started_at', { mode: 'timestamp_ms' }),
+    /** Questions de ce document par séance de révision ; `null` : toutes. */
+    sessionCap: integer('session_cap'),
+    /** Multiplie les intervalles : < 1 plus serré, > 1 plus espacé. */
+    intervalScale: real('interval_scale').notNull().default(1),
+    /** Dernier palier avant « acquise » (3 = un mois… 6 = un an) ; `null` : chaque année, toujours. */
+    masteryStep: integer('mastery_step').default(6),
   },
   (t) => [index('documents_topic_idx').on(t.topicId)],
 );
@@ -57,6 +65,8 @@ export const sections = sqliteTable(
     title: text('title').notNull(),
     /** Markdown. */
     content: text('content').notNull(),
+    /** Fin de la première lecture de la partie (questions de l'encadré faites). */
+    readAt: integer('read_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('sections_document_idx').on(t.documentId, t.order)],
 );

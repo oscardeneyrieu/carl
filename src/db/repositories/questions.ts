@@ -1,9 +1,9 @@
-import { and, count, eq, gte, inArray, lte } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
-import { afterFirstReading, FIRST_STEP } from '@/lib/scheduler';
-
-import { questions, reviewStates, type Question } from '../schema';
+import { documents, questions, sections, type Question } from '../schema';
 import type { CarlDb } from '../types';
+
+import { planOf, scheduleFirstReviews } from './review-plans';
 
 export function getQuestion(db: CarlDb, questionId: number): Question | null {
   return db.select().from(questions).where(eq(questions.id, questionId)).get() ?? null;
@@ -23,31 +23,26 @@ export function deleteQuestion(db: CarlDb, questionId: number): void {
 }
 
 /**
- * Marque une partie comme lue : ses questions encore à l'étape 0 passent à l'étape 1,
- * à revoir dans un jour. Les questions déjà planifiées ne bougent pas (relecture).
+ * Fin de la première lecture d'une partie (questions de l'encadré faites). Si les rappels
+ * du document tournent déjà, ses questions sont planifiées tout de suite ; sinon elles
+ * attendent la fin de la lecture et les curseurs. Relire une partie ne change rien.
  */
 export function markSectionRead(db: CarlDb, sectionId: number, now: Date): void {
-  const ids = db
-    .select({ id: questions.id })
-    .from(questions)
-    .where(eq(questions.sectionId, sectionId))
-    .all()
-    .map((row) => row.id);
-  if (ids.length === 0) return;
+  db.transaction((tx) => {
+    const section = tx
+      .select({
+        readAt: sections.readAt,
+        remindersStartedAt: documents.remindersStartedAt,
+        intervalScale: documents.intervalScale,
+        masteryStep: documents.masteryStep,
+      })
+      .from(sections)
+      .innerJoin(documents, eq(documents.id, sections.documentId))
+      .where(eq(sections.id, sectionId))
+      .get();
+    if (!section) return;
 
-  db.update(reviewStates)
-    .set(afterFirstReading(now))
-    .where(and(inArray(reviewStates.questionId, ids), eq(reviewStates.step, 0)))
-    .run();
-}
-
-/** Questions déjà lues à réviser au plus tard à `date` (maintenant, ou l'heure d'un rappel futur). */
-export function countDueQuestions(db: CarlDb, date: Date): number {
-  return (
-    db
-      .select({ value: count() })
-      .from(reviewStates)
-      .where(and(gte(reviewStates.step, FIRST_STEP), lte(reviewStates.dueAt, date)))
-      .get()?.value ?? 0
-  );
+    if (section.readAt === null) tx.update(sections).set({ readAt: now }).where(eq(sections.id, sectionId)).run();
+    if (section.remindersStartedAt !== null) scheduleFirstReviews(tx, [sectionId], planOf(section), now);
+  });
 }

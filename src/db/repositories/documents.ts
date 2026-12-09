@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, inArray, min } from 'drizzle-orm';
+import { asc, count, desc, eq, inArray } from 'drizzle-orm';
 
 import { documents, questions, reviewStates, sections, topics, type Granularity, type SourceType } from '../schema';
 import type { CarlDb } from '../types';
@@ -68,17 +68,19 @@ export interface DocumentSummary {
   sectionCount: number;
   readCount: number;
   questionCount: number;
-}
-
-/** Une partie est lue quand aucune de ses questions n'est encore à l'étape 0. */
-function isRead(minStep: number | null): boolean {
-  return minStep === null || minStep >= 1;
+  /** Rappels mis en place (fin de la première lecture). */
+  remindersStarted: boolean;
 }
 
 /** Documents du plus récent au plus ancien, avec leur avancement de lecture. */
 export function listDocuments(db: CarlDb): DocumentSummary[] {
   const rows = db
-    .select({ id: documents.id, title: documents.title, topicName: topics.name })
+    .select({
+      id: documents.id,
+      title: documents.title,
+      topicName: topics.name,
+      remindersStartedAt: documents.remindersStartedAt,
+    })
     .from(documents)
     .innerJoin(topics, eq(topics.id, documents.topicId))
     .orderBy(desc(documents.createdAt), desc(documents.id))
@@ -86,21 +88,14 @@ export function listDocuments(db: CarlDb): DocumentSummary[] {
   if (rows.length === 0) return [];
 
   const sectionRows = db
-    .select({
-      documentId: sections.documentId,
-      sectionId: sections.id,
-      minStep: min(reviewStates.step),
-    })
+    .select({ documentId: sections.documentId, readAt: sections.readAt })
     .from(sections)
-    .leftJoin(questions, eq(questions.sectionId, sections.id))
-    .leftJoin(reviewStates, eq(reviewStates.questionId, questions.id))
     .where(
       inArray(
         sections.documentId,
         rows.map((row) => row.id),
       ),
     )
-    .groupBy(sections.id)
     .all();
 
   const questionCounts = countQuestionsByDocument(
@@ -108,13 +103,14 @@ export function listDocuments(db: CarlDb): DocumentSummary[] {
     rows.map((row) => row.id),
   );
 
-  return rows.map((row) => {
+  return rows.map(({ remindersStartedAt, ...row }) => {
     const own = sectionRows.filter((section) => section.documentId === row.id);
     return {
       ...row,
       sectionCount: own.length,
-      readCount: own.filter((section) => isRead(section.minStep)).length,
+      readCount: own.filter((section) => section.readAt !== null).length,
       questionCount: questionCounts.get(row.id) ?? 0,
+      remindersStarted: remindersStartedAt !== null,
     };
   });
 }
@@ -149,18 +145,26 @@ export interface ReadingDocument {
   id: number;
   title: string;
   topicName: string;
+  /** Rappels mis en place : sinon, l'écran de fin propose les curseurs. */
+  remindersStarted: boolean;
   sections: ReadingSection[];
 }
 
 /** Document complet pour l'écran de lecture, parties dans l'ordre. */
 export function getReadingDocument(db: CarlDb, documentId: number): ReadingDocument | null {
   const document = db
-    .select({ id: documents.id, title: documents.title, topicName: topics.name })
+    .select({
+      id: documents.id,
+      title: documents.title,
+      topicName: topics.name,
+      remindersStartedAt: documents.remindersStartedAt,
+    })
     .from(documents)
     .innerJoin(topics, eq(topics.id, documents.topicId))
     .where(eq(documents.id, documentId))
     .get();
   if (!document) return null;
+  const { remindersStartedAt, ...identity } = document;
 
   const sectionRows = db
     .select()
@@ -178,10 +182,8 @@ export function getReadingDocument(db: CarlDb, documentId: number): ReadingDocum
             sectionId: questions.sectionId,
             prompt: questions.prompt,
             answer: questions.answer,
-            step: reviewStates.step,
           })
           .from(questions)
-          .leftJoin(reviewStates, eq(reviewStates.questionId, questions.id))
           .where(
             inArray(
               questions.sectionId,
@@ -192,7 +194,8 @@ export function getReadingDocument(db: CarlDb, documentId: number): ReadingDocum
           .all();
 
   return {
-    ...document,
+    ...identity,
+    remindersStarted: remindersStartedAt !== null,
     sections: sectionRows.map((section) => {
       const own = questionRows.filter((question) => question.sectionId === section.id);
       return {
@@ -200,7 +203,7 @@ export function getReadingDocument(db: CarlDb, documentId: number): ReadingDocum
         order: section.order,
         title: section.title,
         content: section.content,
-        read: own.every((question) => (question.step ?? 0) >= 1),
+        read: section.readAt !== null,
         questions: own.map(({ id, prompt, answer }) => ({ id, prompt, answer })),
       };
     }),

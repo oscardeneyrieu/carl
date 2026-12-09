@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import type { ReadingDocument, ReadingSection } from '@/db/repositories';
 
-import { initialPosition, useReadingSession } from '../use-reading-session';
+import { firstUnreadIndex, useReadingSession } from '../use-reading-session';
 
 function section(id: number, questionCount: number, read = false): ReadingSection {
   return {
@@ -16,116 +16,107 @@ function section(id: number, questionCount: number, read = false): ReadingSectio
 }
 
 function documentWith(sections: ReadingSection[]): ReadingDocument {
-  return { id: 1, title: 'Doc', topicName: 'Sujet', sections };
+  return { id: 1, title: 'Doc', topicName: 'Sujet', remindersStarted: false, sections };
 }
 
-describe('initialPosition', () => {
-  it('starts at the first unread part', () => {
-    expect(initialPosition(documentWith([section(1, 1, true), section(2, 1)]))).toMatchObject({
-      sectionIndex: 1,
-      phase: 'text',
-    });
+/** Rend le hook avec un document qui se met à jour comme la base : markRead marque la partie lue. */
+async function renderSession(initial: ReadingDocument | null) {
+  let document = initial;
+  const markRead = jest.fn((sectionId: number) => {
+    if (!document) return;
+    document = {
+      ...document,
+      sections: document.sections.map((part) => (part.id === sectionId ? { ...part, read: true } : part)),
+    };
   });
+  const hook = await renderHook(() => useReadingSession(document, markRead));
+  const act$ = async (action: () => void) => {
+    await act(async () => action());
+    await hook.rerender({});
+  };
+  return { ...hook, markRead, run: act$ };
+}
 
-  it('shows the end when everything is read or the document is missing', () => {
-    expect(initialPosition(documentWith([section(1, 1, true)])).phase).toBe('finished');
-    expect(initialPosition(null).phase).toBe('finished');
+describe('firstUnreadIndex', () => {
+  it('finds the first unread part, or the end when everything is read', () => {
+    expect(firstUnreadIndex(documentWith([section(1, 1, true), section(2, 1)]))).toBe(1);
+    expect(firstUnreadIndex(documentWith([section(1, 1, true)]))).toBe(1);
+    expect(firstUnreadIndex(null)).toBe(0);
   });
 });
 
 describe('useReadingSession', () => {
-  it('walks text → questions → next part, marking each part read', async () => {
-    const markRead = jest.fn();
-    const document = documentWith([section(1, 2), section(2, 1)]);
-    const { result } = await renderHook(() => useReadingSession(document, markRead));
+  it('shows the read parts and the current one, with its box closed', async () => {
+    const { result } = await renderSession(documentWith([section(1, 2, true), section(2, 3), section(3, 1)]));
 
-    expect(result.current).toMatchObject({ phase: 'text', sectionIndex: 0, sectionCount: 2, question: null });
+    expect(result.current.visibleSections.map((part) => part.id)).toEqual([1, 2]);
+    expect(result.current.current?.id).toBe(2);
+    expect(result.current.boxOpen).toBe(false);
+    expect(result.current.question).toBeNull();
+    expect(result.current.finished).toBe(false);
+  });
 
-    await act(async () => result.current.startQuestions());
-    expect(result.current).toMatchObject({ phase: 'questions', questionIndex: 0, questionCount: 2, revealed: false });
+  it('opens the box, asks each question, then marks the part read and moves on', async () => {
+    const { result, markRead, run } = await renderSession(documentWith([section(1, 2), section(2, 1)]));
+
+    await run(() => result.current.openBox());
+    expect(result.current).toMatchObject({ boxOpen: true, questionIndex: 0, questionCount: 2, revealed: false });
     expect(result.current.question?.prompt).toBe('Q0');
 
-    await act(async () => result.current.reveal());
+    await run(() => result.current.reveal());
     expect(result.current.revealed).toBe(true);
-
-    await act(async () => result.current.answer());
+    await run(() => result.current.answer());
     expect(result.current).toMatchObject({ questionIndex: 1, revealed: false });
+    await run(() => result.current.answer());
+
+    expect(markRead).toHaveBeenCalledWith(1);
+    expect(result.current.boxOpen).toBe(false);
+    expect(result.current.current?.id).toBe(2);
+    expect(result.current.visibleSections).toHaveLength(2);
+  });
+
+  it('finishes a part without questions straight away', async () => {
+    const { result, markRead, run } = await renderSession(documentWith([section(1, 0)]));
+
+    await run(() => result.current.openBox());
+
+    expect(markRead).toHaveBeenCalledWith(1);
+    expect(result.current.finished).toBe(true);
+    expect(result.current.visibleSections).toHaveLength(1);
+  });
+
+  it('closes the box without marking anything', async () => {
+    const { result, markRead, run } = await renderSession(documentWith([section(1, 2)]));
+    await run(() => result.current.openBox());
+
+    await run(() => result.current.closeBox());
+
+    expect(result.current.boxOpen).toBe(false);
     expect(markRead).not.toHaveBeenCalled();
-
-    await act(async () => result.current.answer());
-    expect(markRead).toHaveBeenCalledWith(1);
-    expect(result.current).toMatchObject({ phase: 'text', sectionIndex: 1 });
-
-    await act(async () => result.current.startQuestions());
-    await act(async () => result.current.answer());
-    expect(markRead).toHaveBeenLastCalledWith(2);
-    expect(result.current.phase).toBe('finished');
-
-    await act(async () => result.current.restart());
-    expect(result.current).toMatchObject({ phase: 'text', sectionIndex: 0 });
   });
 
-  it('skips the questions of a part that has none', async () => {
-    const markRead = jest.fn();
-    const { result } = await renderHook(() => useReadingSession(documentWith([section(1, 0), section(2, 1)]), markRead));
-
-    await act(async () => result.current.startQuestions());
-
-    expect(markRead).toHaveBeenCalledWith(1);
-    expect(result.current).toMatchObject({ phase: 'text', sectionIndex: 1 });
-  });
-
-  it('stays on a valid question when the current one is deleted', async () => {
-    const markRead = jest.fn();
-    const full = documentWith([section(1, 2)]);
-    const { result, rerender } = await renderHook(({ doc }: { doc: ReadingDocument }) => useReadingSession(doc, markRead), {
-      initialProps: { doc: full },
-    });
-    await act(async () => result.current.startQuestions());
+  it('stays on a valid question, answer hidden, when the current one is deleted', async () => {
+    let document = documentWith([section(1, 3)]);
+    const { result, rerender } = await renderHook(() => useReadingSession(document, jest.fn()));
+    await act(async () => result.current.openBox());
     await act(async () => result.current.answer());
-
-    const withoutLast = documentWith([{ ...full.sections[0], questions: full.sections[0].questions.slice(0, 1) }]);
-    await rerender({ doc: withoutLast });
-
-    expect(result.current.question?.prompt).toBe('Q0');
-  });
-
-  it('hides the answer of the question that replaces a deleted, revealed one', async () => {
-    const full = documentWith([section(1, 2)]);
-    const { result, rerender } = await renderHook(({ doc }: { doc: ReadingDocument }) => useReadingSession(doc, jest.fn()), {
-      initialProps: { doc: full },
-    });
-    await act(async () => result.current.startQuestions());
+    await act(async () => result.current.answer());
     await act(async () => result.current.reveal());
-    expect(result.current.revealed).toBe(true);
 
-    await rerender({ doc: documentWith([{ ...full.sections[0], questions: full.sections[0].questions.slice(1) }]) });
+    document = documentWith([{ ...section(1, 3), questions: section(1, 3).questions.slice(0, 2) }]);
+    await rerender({});
 
-    expect(result.current).toMatchObject({ phase: 'questions', revealed: false });
     expect(result.current.question?.prompt).toBe('Q1');
+    expect(result.current.revealed).toBe(false);
   });
 
-  it('falls back to the text phase when the last question of a part is deleted', async () => {
-    const markRead = jest.fn();
-    const full = documentWith([section(1, 1), section(2, 1)]);
-    const { result, rerender } = await renderHook(({ doc }: { doc: ReadingDocument }) => useReadingSession(doc, markRead), {
-      initialProps: { doc: full },
-    });
-    await act(async () => result.current.startQuestions());
-
-    await rerender({ doc: documentWith([{ ...full.sections[0], questions: [] }, full.sections[1]]) });
-    expect(result.current).toMatchObject({ phase: 'text', question: null, questionCount: 0 });
-
-    await act(async () => result.current.startQuestions());
-    expect(markRead).toHaveBeenCalledWith(1);
-    expect(result.current).toMatchObject({ phase: 'text', sectionIndex: 1 });
+  it('is not finished for a missing document', async () => {
+    const { result } = await renderSession(null);
+    expect(result.current).toMatchObject({ finished: false, current: null, visibleSections: [] });
   });
 
-  it('is finished for a missing document', async () => {
-    const { result } = await renderHook(() => useReadingSession(null, jest.fn()));
-
-    expect(result.current).toMatchObject({ phase: 'finished', section: null, sectionCount: 0 });
-    await act(async () => result.current.startQuestions());
-    expect(result.current.phase).toBe('finished');
+  it('is finished when every part is read', async () => {
+    const { result } = await renderSession(documentWith([section(1, 1, true)]));
+    expect(result.current).toMatchObject({ finished: true, current: null });
   });
 });

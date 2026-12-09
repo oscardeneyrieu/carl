@@ -13,8 +13,11 @@ const styles = StyleSheet.create({
 });
 
 /** « 2/5 lues » (parties) ou « Lu » : l’avancement, en mots. */
-export function progressLabel(document: Pick<DocumentSummary, 'readCount' | 'sectionCount'>): string {
-  if (document.sectionCount > 0 && document.readCount >= document.sectionCount) return 'Lu';
+export function progressLabel(
+  document: Pick<DocumentSummary, 'readCount' | 'sectionCount' | 'remindersStarted'>,
+): string {
+  if (document.remindersStarted) return 'Lu';
+  if (document.sectionCount > 0 && document.readCount >= document.sectionCount) return 'Rappels à régler';
   return `${document.readCount}/${document.sectionCount} lues`;
 }
 

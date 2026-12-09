@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, gte, lte, min } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, isNotNull, lte, min } from 'drizzle-orm';
 
 import { applyReview, FIRST_STEP, type ReviewResult, type ReviewSchedule } from '@/lib/scheduler';
+
+import { planOf } from './review-plans';
 
 import { documents, questions, reviewLogs, reviewStates, sections, topics } from '../schema';
 import type { CarlDb } from '../types';
@@ -15,9 +17,17 @@ export interface DueQuestion {
   sectionTitle: string;
 }
 
-/** Questions déjà lues dont la révision est due, les plus en retard d'abord. */
+/** Questions révisables : lues, rappels du document en place, dues au plus tard à `date`. */
+function isDueBy(date: Date) {
+  return and(gte(reviewStates.step, FIRST_STEP), lte(reviewStates.dueAt, date), isNotNull(documents.remindersStartedAt));
+}
+
+/**
+ * Questions dues, les plus en retard d'abord, avec au plus `sessionCap` questions par
+ * document : les autres restent dues et passent aux séances suivantes.
+ */
 export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
-  return db
+  const rows = db
     .select({
       id: questions.id,
       prompt: questions.prompt,
@@ -26,15 +36,41 @@ export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
       topicName: topics.name,
       documentTitle: documents.title,
       sectionTitle: sections.title,
+      documentId: documents.id,
+      sessionCap: documents.sessionCap,
     })
     .from(reviewStates)
     .innerJoin(questions, eq(questions.id, reviewStates.questionId))
     .innerJoin(sections, eq(sections.id, questions.sectionId))
     .innerJoin(documents, eq(documents.id, sections.documentId))
     .innerJoin(topics, eq(topics.id, documents.topicId))
-    .where(and(gte(reviewStates.step, FIRST_STEP), lte(reviewStates.dueAt, now)))
+    .where(isDueBy(now))
     .orderBy(asc(reviewStates.dueAt), asc(questions.id))
     .all();
+
+  const taken = new Map<number, number>();
+  return rows
+    .filter((row) => {
+      const alreadyTaken = taken.get(row.documentId) ?? 0;
+      if (row.sessionCap !== null && alreadyTaken >= row.sessionCap) return false;
+      taken.set(row.documentId, alreadyTaken + 1);
+      return true;
+    })
+    .map(({ documentId: _documentId, sessionCap: _sessionCap, ...question }) => question);
+}
+
+/** Nombre de questions d'une séance à `date` (maintenant ou l'heure d'un rappel), plafonds compris. */
+export function countDueQuestions(db: CarlDb, date: Date): number {
+  const perDocument = db
+    .select({ total: count(), sessionCap: documents.sessionCap })
+    .from(reviewStates)
+    .innerJoin(questions, eq(questions.id, reviewStates.questionId))
+    .innerJoin(sections, eq(sections.id, questions.sectionId))
+    .innerJoin(documents, eq(documents.id, sections.documentId))
+    .where(isDueBy(date))
+    .groupBy(documents.id)
+    .all();
+  return perDocument.reduce((sum, row) => sum + (row.sessionCap === null ? row.total : Math.min(row.total, row.sessionCap)), 0);
 }
 
 /**
@@ -44,11 +80,24 @@ export function listDueQuestions(db: CarlDb, now: Date): DueQuestion[] {
  */
 export function recordReview(db: CarlDb, questionId: number, result: ReviewResult, now: Date): ReviewSchedule | null {
   return db.transaction((tx) => {
-    const current = tx.select().from(reviewStates).where(eq(reviewStates.questionId, questionId)).get();
+    const current = tx
+      .select({
+        step: reviewStates.step,
+        dueAt: reviewStates.dueAt,
+        lapses: reviewStates.lapses,
+        intervalScale: documents.intervalScale,
+        masteryStep: documents.masteryStep,
+      })
+      .from(reviewStates)
+      .innerJoin(questions, eq(questions.id, reviewStates.questionId))
+      .innerJoin(sections, eq(sections.id, questions.sectionId))
+      .innerJoin(documents, eq(documents.id, sections.documentId))
+      .where(eq(reviewStates.questionId, questionId))
+      .get();
     // Seule une question lue et due se révise : un double appui ne la fait pas monter deux fois.
     if (!current || current.step < FIRST_STEP || current.dueAt === null || current.dueAt > now) return null;
 
-    const next = applyReview(current, result, now);
+    const next = applyReview(current, result, now, planOf(current));
     tx.update(reviewStates).set(next).where(eq(reviewStates.questionId, questionId)).run();
     tx.insert(reviewLogs).values({ questionId, result, reviewedAt: now }).run();
     return next;
@@ -60,7 +109,10 @@ export function nextReviewDate(db: CarlDb, now: Date): Date | null {
   const row = db
     .select({ next: min(reviewStates.dueAt) })
     .from(reviewStates)
-    .where(and(gte(reviewStates.step, FIRST_STEP), gt(reviewStates.dueAt, now)))
+    .innerJoin(questions, eq(questions.id, reviewStates.questionId))
+    .innerJoin(sections, eq(sections.id, questions.sectionId))
+    .innerJoin(documents, eq(documents.id, sections.documentId))
+    .where(and(gte(reviewStates.step, FIRST_STEP), gt(reviewStates.dueAt, now), isNotNull(documents.remindersStartedAt)))
     .get();
   return row?.next ?? null;
 }

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { getReadingDocument, listDocuments, markSectionRead } from '@/db/repositories';
+import { DEFAULT_REVIEW_SETTINGS, getReadingDocument, listDocuments, markSectionRead, startReminders } from '@/db/repositories';
 import { reviewLogs, reviewStates } from '@/db/schema';
 import { seedIfEmpty } from '@/db/seed';
 import type { CarlDb } from '@/db/types';
@@ -22,6 +22,7 @@ function readFirstPartTwoDaysAgo(): number {
   const [document] = listDocuments(mockDb);
   const firstPart = getReadingDocument(mockDb, document.id)!.sections[0];
   markSectionRead(mockDb, firstPart.id, addDays(new Date(), -2));
+  startReminders(mockDb, document.id, DEFAULT_REVIEW_SETTINGS, addDays(new Date(), -2));
   return firstPart.questions.length;
 }
 
@@ -42,6 +43,7 @@ describe('ReviewScreen', () => {
     seedIfEmpty(mockDb, new Date());
     const [document] = listDocuments(mockDb);
     markSectionRead(mockDb, getReadingDocument(mockDb, document.id)!.sections[0].id, new Date());
+    startReminders(mockDb, document.id, DEFAULT_REVIEW_SETTINGS, new Date());
 
     await renderWithTheme(<ReviewScreen />);
 
