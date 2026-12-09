@@ -24,6 +24,18 @@ export interface SemanticColors {
   onAction: string;
   /** Contour des surfaces cyan (nécessaire sur le rose : cyan/rose = 1,7:1). */
   actionBorder: string;
+  /** Surface violette : onglet actif, encadrés de questions, progression. Jamais du texte sur le rose. */
+  accent: string;
+  /** Texte et icônes posés sur `accent`. */
+  onAccent: string;
+  /** Surface vert acide : compteurs, pastilles « à régler », réussite. Jamais du texte. */
+  highlight: string;
+  /** Texte posé sur `highlight`. */
+  onHighlight: string;
+  /** Barre de menu flottante : se détache du fond dans les deux modes. */
+  tabBar: string;
+  /** Icônes et libellés inactifs de la barre de menu. */
+  onTabBar: string;
   /** Surface inversée : bouton principal, chip sélectionné. */
   inverse: string;
   /** Texte posé sur `inverse`. */
@@ -42,6 +54,12 @@ export const colors: Readonly<Record<ColorScheme, Readonly<SemanticColors>>> = {
     action: palette.cyan,
     onAction: palette.brown,
     actionBorder: palette.brown,
+    accent: palette.violet,
+    onAccent: palette.brown,
+    highlight: palette.acid,
+    onHighlight: palette.brown,
+    tabBar: palette.brown,
+    onTabBar: palette.pink,
     inverse: palette.brown,
     onInverse: palette.pink,
   },
@@ -56,6 +74,12 @@ export const colors: Readonly<Record<ColorScheme, Readonly<SemanticColors>>> = {
     action: palette.cyan,
     onAction: palette.brown,
     actionBorder: palette.cyan,
+    accent: palette.violet,
+    onAccent: palette.brown,
+    highlight: palette.acid,
+    onHighlight: palette.brown,
+    tabBar: palette.pink12OnBrown,
+    onTabBar: palette.pink,
     inverse: palette.pink,
     onInverse: palette.brown,
   },

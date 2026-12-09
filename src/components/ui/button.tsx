@@ -28,6 +28,8 @@ export interface ButtonProps {
   accessibilityRole?: 'button' | 'radio' | 'checkbox';
   /** Mise en page seulement (marges, flex) : l'identité visuelle vient de la variante. */
   style?: StyleProp<ViewStyle>;
+  /** Vibration au contact (par défaut). À couper quand l'action a sa propre vibration. */
+  haptic?: boolean;
 }
 
 const ICON_SIZE_MD = 20;
@@ -90,6 +92,7 @@ export function Button({
   accessibilityLabel,
   accessibilityRole = 'button',
   style,
+  haptic = true,
 }: ButtonProps) {
   const { colors } = useTheme();
   const variantStyles = useVariantStyles();
@@ -108,6 +111,7 @@ export function Button({
           : { disabled: isInactive, busy: loading, selected }
       }
       disabled={isInactive}
+      haptic={haptic}
       onPress={onPress}
       containerStyle={style}
       style={[styles.base, styles[size], variantStyles[variant], disabled && styles.disabled]}
@@ -116,7 +120,14 @@ export function Button({
         <ActivityIndicator color={color} />
       ) : (
         <>
-          {shownIcon ? <Icon name={shownIcon} size={size === 'lg' ? ICON_SIZE_LG : ICON_SIZE_MD} color={color} strokeWidth={ICON_STROKE} /> : null}
+          {shownIcon ? (
+            <Icon
+              name={shownIcon}
+              size={size === 'lg' ? ICON_SIZE_LG : ICON_SIZE_MD}
+              color={color}
+              strokeWidth={ICON_STROKE}
+            />
+          ) : null}
           <View>
             <AppText
               variant="label"

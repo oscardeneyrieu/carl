@@ -1,5 +1,6 @@
 /**
- * Palette imposée de Carl : trois couleurs, rien d'autre.
+ * Palette de Carl : brun, rose et cyan, plus deux couleurs vives (validées le 2026-12-09)
+ * pour donner du relief : violet électrique et vert acide. Toujours en surface, texte brun.
  * Toutes les nuances ci-dessous sont des transparences de ces trois couleurs,
  * précalculées en hex opaque (utilisables telles quelles par Reanimated et Skia).
  */
@@ -7,6 +8,10 @@ export const palette = {
   brown: '#2C1511',
   pink: '#F3E5E2',
   cyan: '#5BC0D2',
+  /** Violet électrique : onglet actif, encadrés de questions, progression. */
+  violet: '#8C6CFF',
+  /** Vert acide : compteurs « à réviser », rappels à régler, questions acquises. */
+  acid: '#C6F432',
 
   /** Brun à 6 % sur rose : creux, barre d'onglets en mode clair. */
   brown6OnPink: '#E7D9D5',

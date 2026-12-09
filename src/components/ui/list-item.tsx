@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -21,6 +22,8 @@ export interface ListItemProps {
 /** Plus haut que la cible tactile minimale (48) pour loger titre + sous-titre. */
 const ROW_MIN_HEIGHT = 60;
 const CHEVRON_SIZE = 20;
+/** Liseré violet qui marque la ligne sous le doigt. */
+const PRESS_STRIPE_WIDTH = 5;
 const LONG_PRESS_ACTIONS = [{ name: 'longpress', label: 'Plus d’actions' }];
 
 const styles = StyleSheet.create({
@@ -36,15 +39,20 @@ const styles = StyleSheet.create({
   value: { fontVariant: ['tabular-nums'] },
   section: { borderWidth: borders.rule },
   separator: { height: borders.hairline, marginLeft: spacing.lg },
+  stripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: PRESS_STRIPE_WIDTH },
 });
 
 const useItemStyles = createThemedStyles((c) => ({
   pressed: { backgroundColor: c.sunken },
+  stripe: { backgroundColor: c.accent },
   section: { borderColor: c.text, backgroundColor: c.background },
   separator: { backgroundColor: c.line },
 }));
 
-/** Ligne de liste : surbrillance du fond à l'appui (pas de rétrécissement sur une ligne pleine largeur). */
+/**
+ * Ligne de liste : à l'appui, le fond s'éclaire, un liseré violet apparaît à gauche et le téléphone
+ * vibre légèrement (pas de rétrécissement sur une ligne pleine largeur).
+ */
 export function ListItem({ title, subtitle, leading, value, onPress, onLongPress, accessibilityHint }: ListItemProps) {
   const { colors } = useTheme();
   const itemStyles = useItemStyles();
@@ -87,11 +95,20 @@ export function ListItem({ title, subtitle, leading, value, onPress, onLongPress
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'longpress') onLongPress?.();
       }}
-      onPress={onPress}
+      onPress={() => {
+        // À l'appui confirmé : un contact qui devient un défilement ne vibre pas.
+        Haptics.selectionAsync().catch(() => undefined);
+        onPress?.();
+      }}
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, pressed && itemStyles.pressed]}
     >
-      {content}
+      {({ pressed }) => (
+        <>
+          {pressed ? <View style={[styles.stripe, itemStyles.stripe]} /> : null}
+          {content}
+        </>
+      )}
     </Pressable>
   );
 }

@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
 
 const useBarStyles = createThemedStyles((c) => ({
   todo: { backgroundColor: c.line },
-  done: { backgroundColor: c.text },
+  done: { backgroundColor: c.accent },
   current: { backgroundColor: c.action, borderWidth: borders.hairline, borderColor: c.actionBorder },
 }));
 
@@ -65,10 +65,7 @@ export function ProgressBar({ done: rawDone, total: rawTotal, label, showCount =
           {Array.from({ length: total }, (_, index) => (
             <View
               key={index}
-              style={[
-                styles.tick,
-                index < done ? barStyles.done : index === done ? barStyles.current : barStyles.todo,
-              ]}
+              style={[styles.tick, index < done ? barStyles.done : index === done ? barStyles.current : barStyles.todo]}
             />
           ))}
         </View>

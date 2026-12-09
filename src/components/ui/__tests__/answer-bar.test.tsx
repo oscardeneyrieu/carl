@@ -38,6 +38,8 @@ describe('AnswerBar', () => {
 
     expect(onAnswer).toHaveBeenCalledWith(result);
     expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    // Une seule vibration par réponse : le bouton n'ajoute pas la sienne.
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
   });
 
   test('une vibration en échec ne bloque pas la réponse', async () => {

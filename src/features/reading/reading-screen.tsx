@@ -1,9 +1,17 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
-import { AccessibilityInfo, Alert, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  AccessibilityInfo,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { MarkdownView } from '@/components/reading/markdown-view';
-import { AnswerBar, AppText, Button, EmptyState, ScreenHeader } from '@/components/ui';
+import { AnswerBar, AppText, EmptyState, ScreenHeader } from '@/components/ui';
 import { getDb } from '@/db/client';
 import {
   deleteQuestion,
@@ -31,33 +39,25 @@ const styles = StyleSheet.create({
   },
   intro: { gap: spacing.xs },
   section: { gap: spacing.lg },
-  end: { gap: spacing.md },
 });
 
 export interface ReadingScreenProps {
   documentId: number;
 }
 
-function openReminders(documentId: number) {
-  router.push({ pathname: '/reminders/[id]', params: { id: String(documentId) } });
-}
-
-function EndOfReading({ documentId, remindersStarted }: { documentId: number; remindersStarted: boolean }) {
-  if (remindersStarted) {
-    return (
-      <View style={styles.end}>
-        <EmptyState icon="check" title="Document lu" message="Ses questions reviennent dans Réviser, au rythme choisi." />
-        <Button title="Modifier les rappels" variant="outline" icon="gear" onPress={() => openReminders(documentId)} />
-      </View>
-    );
-  }
+/** Les rappels se règlent dans Réviser : la fin de lecture y mène. */
+function EndOfReading({ remindersStarted }: { remindersStarted: boolean }) {
   return (
     <EmptyState
       icon="check"
       title="Document lu"
-      message="Dernière étape : choisis combien de questions reviennent, à quel rythme et pendant combien de temps."
-      actionLabel="Mettre en place les rappels"
-      onAction={() => openReminders(documentId)}
+      message={
+        remindersStarted
+          ? 'Ses questions reviennent dans Réviser, au rythme choisi. Tu peux le changer depuis Réviser.'
+          : 'Dernière étape, dans Réviser : choisis combien de questions reviennent, à quel rythme et pendant combien de temps.'
+      }
+      actionLabel={remindersStarted ? 'Aller dans Réviser' : 'Régler les rappels dans Réviser'}
+      onAction={() => router.navigate('/review')}
     />
   );
 }
@@ -140,9 +140,6 @@ export function ReadingScreen({ documentId }: ReadingScreenProps) {
   // Partie à amener en haut de l'écran dès qu'elle est mesurée : la reprise, puis chaque nouvelle partie.
   const scrollTarget = useRef<number | null>(resumeTarget(document));
 
-  // Encadré qui vient de s'ouvrir : on descend une fois sa nouvelle hauteur connue.
-  const scrollToOpenBox = useRef(false);
-
   const markRead = useCallback(
     (sectionId: number) => {
       markSectionRead(getDb(), sectionId, new Date());
@@ -163,20 +160,21 @@ export function ReadingScreen({ documentId }: ReadingScreenProps) {
     scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true });
   }, []);
 
-  const openBox = session.openBox;
-  const openBoxInView = useCallback(() => {
-    scrollToOpenBox.current = true;
-    openBox();
-  }, [openBox]);
-  // L'encadré est en bas du fil : on le garde visible au-dessus de la barre de réponse.
+  // L'encadré ouvert est en bas du fil : à son ouverture et à chaque question, on le ramène en entier
+  // au-dessus de la barre de réponse, une fois sa hauteur connue. Sa fiche ne grandit plus au retournement,
+  // et on ne lutte pas contre une relecture plus haut.
+  const { boxOpen, questionIndex, questionCount } = session;
+  const scrollToBox = useRef(false);
+  useLayoutEffect(() => {
+    scrollToBox.current = boxOpen;
+  }, [boxOpen, questionIndex]);
   const onContentSizeChange = useCallback(() => {
-    if (!scrollToOpenBox.current) return;
-    scrollToOpenBox.current = false;
+    if (!scrollToBox.current) return;
+    scrollToBox.current = false;
     scroll.current?.scrollToEnd({ animated: true });
   }, []);
 
   // Chaque nouvelle question de l'encadré est annoncée au lecteur d'écran.
-  const { boxOpen, questionIndex, questionCount } = session;
   useEffect(() => {
     if (boxOpen && questionCount > 0) {
       AccessibilityInfo.announceForAccessibility(`Question ${questionIndex + 1} sur ${questionCount}`);
@@ -217,12 +215,8 @@ export function ReadingScreen({ documentId }: ReadingScreenProps) {
             {document.title}
           </AppText>
         </View>
-        <Sections
-          session={{ ...session, openBox: openBoxInView }}
-          onSectionLayout={onSectionLayout}
-          onQuestionActions={questionActions}
-        />
-        {session.finished ? <EndOfReading documentId={document.id} remindersStarted={document.remindersStarted} /> : null}
+        <Sections session={session} onSectionLayout={onSectionLayout} onQuestionActions={questionActions} />
+        {session.finished ? <EndOfReading remindersStarted={document.remindersStarted} /> : null}
       </ScrollView>
       {session.boxOpen ? (
         <AnswerBar revealed={session.revealed} onReveal={session.reveal} onAnswer={session.answer} respectBottomInset />

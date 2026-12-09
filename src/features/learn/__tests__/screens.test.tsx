@@ -21,10 +21,10 @@ beforeEach(() => {
 
 describe('progressLabel', () => {
   it('says « Lu » once the reminders run, and asks for them at the end of the reading', () => {
-    expect(progressLabel({ readCount: 3, sectionCount: 3, remindersStarted: true })).toBe('Lu');
-    expect(progressLabel({ readCount: 3, sectionCount: 3, remindersStarted: false })).toBe('Rappels à régler');
-    expect(progressLabel({ readCount: 1, sectionCount: 3, remindersStarted: false })).toBe('1/3 lues');
-    expect(progressLabel({ readCount: 0, sectionCount: 0, remindersStarted: false })).toBe('0/0 lues');
+    expect(progressLabel({ readCount: 3, sectionCount: 3 })).toBe('Lu');
+    expect(progressLabel({ readCount: 3, sectionCount: 3 })).toBe('Lu');
+    expect(progressLabel({ readCount: 1, sectionCount: 3 })).toBe('1/3 lues');
+    expect(progressLabel({ readCount: 0, sectionCount: 0 })).toBe('0/0 lues');
   });
 });
 

@@ -37,6 +37,15 @@
   - Tunnel `npm run start:tunnel` : lien `exp://` ou QR code, le PC reste allumé.
   - Ou serveur sur EAS Hosting et app sur EAS Update : le PC peut être éteint.
 
+## Ajouts validés (2026-12-09, après essai sur téléphone)
+
+- **Deux couleurs en plus (proposition B)** : violet électrique `#8C6CFF` (onglet actif, fiches question, progression, losanges des écrans vides) et vert acide `#C6F432` (ce qui attend : « à réviser », « à régler »). Toujours en surface pleine avec texte brun, jamais en texte sur le rose. Brun, rose et cyan restent ; le cyan reste l'action (« Je savais »).
+- **Barre de menu détachée** : une pastille brune flottante, à coins arrondis et ombrée, un peu au-dessus du bas de l'écran ; icônes de 26 pt ; la section active est sur une pastille violette qui glisse d'un onglet à l'autre. Remplace les onglets natifs.
+- **Changer de section en glissant** à gauche ou à droite ; la page suit le doigt, résiste aux bords, et un geste rapide suffit. Toucher un onglet fait glisser la page jusqu'à la section. Les écrans de détail (lecture, rappels) s'ouvrent par-dessus : le glissement n'y joue pas.
+- **Fiche question entière, de taille fixe** : la place de la réponse est réservée dès le recto (« Réponse cachée »), si bien que la fiche ne grandit pas en se retournant. Dans la lecture, l'encadré ouvert est ramené en entier au-dessus des boutons, à l'ouverture et à chaque question.
+- **Rappels dans Réviser** : Réviser liste « Rappels à mettre en place » (documents lus) puis « Rappels en cours » (Modifier). Apprendre ne montre plus que l'avancement de lecture (« 2/5 lues », « Lu ») ; la fin de lecture renvoie vers Réviser.
+- **Réaction au toucher** : chaque bouton s'enfonce (0,95) et vibre légèrement à l'appui ; chaque ligne de cours s'éclaire avec un liseré violet et vibre. Les boutons de réponse gardent leur seule vibration.
+
 ## Arborescence prévue
 
 ```
@@ -174,7 +183,7 @@ Intervalles par étape : [1, 7, 30, 90, 180, 365] jours.
 4. Lecture : une partie à la fois, typographie de lecture soignée. Puis les questions en cartes : question → tap « Voir la réponse » (retournement) → « Je savais » / « Je ne savais pas ». Je peux modifier ou supprimer une question (appui long).
 5. Révision du jour : questions dues mélangées, même mécanique, barre de progression. Écran de fin : X sues, Y à revoir, prochaine révision le ...
 6. Réglages : heure du rappel, granularité par défaut, thème clair/sombre/système, bouton « Tester la notification ».
-Navigation : onglets natifs en bas (Accueil, Apprendre, Réviser, Importer) ; Réglages depuis l'Accueil. Voir « Ajouts validés ».
+Navigation : barre de menu flottante en bas (Accueil, Apprendre, Réviser, Importer), sections changées en glissant ; Réglages depuis l'Accueil. Voir « Ajouts validés ».
 
 ### Hors périmètre (ne pas construire)
 Sujet du moment (recherche web IA), social et partage, comptes et synchro, paiement, publication sur les stores. Garde le code propre pour les ajouter ensuite.

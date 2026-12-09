@@ -64,11 +64,17 @@ describe('ReadingScreen', () => {
 
     expect(screen.getByText('Document lu')).toBeTruthy();
     // Première lecture faite, rappels pas encore en place : rien n'est planifié.
-    expect(mockDb.select().from(reviewStates).all().every((state) => state.step === 0)).toBe(true);
+    expect(
+      mockDb
+        .select()
+        .from(reviewStates)
+        .all()
+        .every((state) => state.step === 0),
+    ).toBe(true);
     expect(getReadingDocument(mockDb, id)!.sections.every((section) => section.read)).toBe(true);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Mettre en place les rappels' }));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/reminders/[id]', params: { id: String(id) } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Régler les rappels dans Réviser' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/review');
   });
 
   it('resumes at the first unread part, after the parts already read', async () => {
@@ -91,15 +97,15 @@ describe('ReadingScreen', () => {
     expect(screen.getByRole('button', { name: '4 questions sur cette partie' })).toBeTruthy();
   });
 
-  it('offers to change the reminders once they run', async () => {
+  it('sends to Réviser to change the reminders once they run', async () => {
     const id = seededDocumentId();
     for (const section of getReadingDocument(mockDb, id)!.sections) markSectionRead(mockDb, section.id, new Date());
     startReminders(mockDb, id, DEFAULT_REVIEW_SETTINGS, new Date());
     await renderWithTheme(<ReadingScreen documentId={id} />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Modifier les rappels' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aller dans Réviser' }));
 
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/reminders/[id]', params: { id: String(id) } });
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/review');
   });
 
   it('opens the edit modal or deletes a question from its long-press menu', async () => {
@@ -142,7 +148,10 @@ describe('QuestionEditScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Réponse'), 'Nouvelle réponse.');
     await fireEvent.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(getQuestion(mockDb, question.id)).toMatchObject({ prompt: 'Nouvelle question ?', answer: 'Nouvelle réponse.' });
+    expect(getQuestion(mockDb, question.id)).toMatchObject({
+      prompt: 'Nouvelle question ?',
+      answer: 'Nouvelle réponse.',
+    });
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
@@ -170,7 +179,9 @@ describe('QuestionEditScreen', () => {
 
 describe('MarkdownView', () => {
   it('renders headings, emphasis, lists and quotes as text', async () => {
-    await renderWithTheme(<MarkdownView markdown={'## Titre\n\nUn **mot** et *un autre*.\n\n1. un\n2. deux\n\n- puce\n\n> cité'} />);
+    await renderWithTheme(
+      <MarkdownView markdown={'## Titre\n\nUn **mot** et *un autre*.\n\n1. un\n2. deux\n\n- puce\n\n> cité'} />,
+    );
 
     expect(screen.getByRole('header', { name: 'Titre' })).toBeTruthy();
     expect(screen.getByText('mot')).toBeTruthy();

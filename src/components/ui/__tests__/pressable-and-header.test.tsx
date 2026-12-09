@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
@@ -33,7 +34,13 @@ describe('PressableScale', () => {
     const onPressIn = jest.fn();
     const onPressOut = jest.fn();
     await renderWithTheme(
-      <PressableScale accessibilityRole="button" accessibilityLabel="Ouvrir" onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Ouvrir"
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+      >
         <Text>Ouvrir</Text>
       </PressableScale>,
     );
@@ -46,6 +53,27 @@ describe('PressableScale', () => {
     expect(onPressIn).toHaveBeenCalled();
     expect(onPressOut).toHaveBeenCalled();
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('vibre à l’appui confirmé (pas au simple contact), sauf si on le coupe', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
+    await renderWithTheme(
+      <>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Avec">
+          <Text>Avec</Text>
+        </PressableScale>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Sans" haptic={false}>
+          <Text>Sans</Text>
+        </PressableScale>
+      </>,
+    );
+
+    await fireEvent(screen.getByRole('button', { name: 'Avec' }), 'pressIn');
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sans' }));
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Avec' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   test('fonctionne sans gestionnaires d’enfoncement', async () => {

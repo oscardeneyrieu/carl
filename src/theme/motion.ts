@@ -10,8 +10,8 @@ export const durations = {
   fade: 150,
 } as const;
 
-/** Échelle d'un élément pressé. */
-export const pressedScale = 0.97;
+/** Échelle d'un élément pressé : assez marquée pour se voir sous le doigt. */
+export const pressedScale = 0.95;
 
 /** Courbes (jamais d'ease-in sur l'interface). */
 /** Points de contrôle partagés par les transitions CSS et les withTiming. */

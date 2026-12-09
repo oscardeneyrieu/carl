@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carl — couleurs en plus</title>
+<style>
+  :root { --brown:#2C1511; --pink:#F3E5E2; --cyan:#5BC0D2; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #1b0d0a; color: var(--pink); font: 15px/1.45 system-ui, sans-serif; padding: 20px 12px 40px; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .intro { color: #B7A7A3; margin-bottom: 20px; max-width: 60ch; }
+  .options { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  .option { width: 320px; }
+  .option h2 { font-size: 18px; margin-bottom: 4px; }
+  .option p { color: #B7A7A3; font-size: 13px; margin-bottom: 10px; }
+  .swatches { display: flex; gap: 6px; margin-bottom: 12px; }
+  .sw { flex: 1; height: 44px; border-radius: 8px; color: var(--brown); font: 600 11px system-ui; display: flex; align-items: end; padding: 5px; border: 1px solid #ffffff22; }
+  .phone { position: relative; height: 600px; border-radius: 34px; background: var(--pink); color: var(--brown); overflow: hidden; border: 6px solid #000; }
+  .screen { padding: 22px 18px; }
+  .h { font: 800 26px/1.1 system-ui; letter-spacing: -.5px; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: #685350; margin-bottom: 14px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font: 700 12px system-ui; border: 2px solid var(--brown); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: #fff6; margin-bottom: 10px; border: 2px solid var(--brown); }
+  .row b { flex: 1; font-size: 14px; }
+  .dot { width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--brown); }
+  .card { border: 2px solid var(--brown); border-radius: 16px; padding: 14px; margin: 14px 0; }
+  .card .q { font: 700 17px/1.3 Georgia, serif; margin: 8px 0; }
+  .bar { height: 10px; border-radius: 99px; background: #E7D9D5; overflow: hidden; border: 2px solid var(--brown); }
+  .bar i { display: block; height: 100%; width: 62%; }
+  .tabs { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 70px; border-radius: 26px; background: var(--brown); display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 24px #2c151155; }
+  .tab { width: 64px; height: 54px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--pink); font: 600 10px system-ui; }
+  .tab svg { width: 28px; height: 28px; }
+  .tab.on { color: var(--brown); }
+</style>
+</head>
+<body>
+<h1>Carl : 1 ou 2 couleurs en plus</h1>
+<p class="intro">Le brun, le rose et le cyan restent. On ajoute une ou deux couleurs vives, toujours en surface pleine avec du texte brun : jamais en texte sur le rose. Chaque maquette montre la barre de menu détachée (icônes 28 pt), une carte question et une liste.</p>
+
+<div class="options">
+  <!-- A -->
+  <section class="option" style="--a1:#FF5C8A; --a2:#FFD23F">
+    <h2>A · Fuchsia + Jaune soleil</h2>
+    <p>Le plus « punchy ». Fuchsia : onglet actif, encadrés de questions, progression. Jaune : séries, compteurs « à réviser », questions acquises.</p>
+    <div class="swatches"><div class="sw" style="background:#2C1511;color:#F3E5E2">brun</div><div class="sw" style="background:#F3E5E2">rose</div><div class="sw" style="background:#5BC0D2">cyan</div><div class="sw" style="background:#FF5C8A">#FF5C8A</div><div class="sw" style="background:#FFD23F">#FFD23F</div></div>
+    <div class="phone"><div class="screen">
+      <div class="h">Réviser</div><div class="sub">Mercredi 9 décembre</div>
+      <span class="badge" style="background:var(--a2)">12 à réviser</span>
+      <div class="card" style="background:var(--a1)"><span class="badge" style="background:var(--pink)">Question 1 / 4</span><div class="q">Quelle forme prend la courbe de l’oubli ?</div></div>
+      <div class="bar"><i style="background:var(--a1)"></i></div><br>
+      <div class="row"><span class="dot" style="background:var(--cyan)"></span><b>Pourquoi on oublie</b><span class="badge" style="background:var(--a2)">Rappels à régler</span></div>
+    </div>
+    <div class="tabs">
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Accueil</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>Apprendre</div>
+      <div class="tab on" style="background:var(--a1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Réviser</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Importer</div>
+    </div></div>
+  </section>
+
+  <!-- B -->
+  <section class="option" style="--a1:#8C6CFF; --a2:#C6F432">
+    <h2>B · Violet électrique + Vert acide</h2>
+    <p>Plus « tech », plus froid. Violet : onglet actif, encadrés, progression. Vert acide : séries, compteurs, questions acquises.</p>
+    <div class="swatches"><div class="sw" style="background:#2C1511;color:#F3E5E2">brun</div><div class="sw" style="background:#F3E5E2">rose</div><div class="sw" style="background:#5BC0D2">cyan</div><div class="sw" style="background:#8C6CFF">#8C6CFF</div><div class="sw" style="background:#C6F432">#C6F432</div></div>
+    <div class="phone"><div class="screen">
+      <div class="h">Réviser</div><div class="sub">Mercredi 9 décembre</div>
+      <span class="badge" style="background:var(--a2)">12 à réviser</span>
+      <div class="card" style="background:var(--a1)"><span class="badge" style="background:var(--pink)">Question 1 / 4</span><div class="q">Quelle forme prend la courbe de l’oubli ?</div></div>
+      <div class="bar"><i style="background:var(--a1)"></i></div><br>
+      <div class="row"><span class="dot" style="background:var(--cyan)"></span><b>Pourquoi on oublie</b><span class="badge" style="background:var(--a2)">Rappels à régler</span></div>
+    </div>
+    <div class="tabs">
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Accueil</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>Apprendre</div>
+      <div class="tab on" style="background:var(--a1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Réviser</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Importer</div>
+    </div></div>
+  </section>
+
+  <!-- C -->
+  <section class="option" style="--a1:#FF5C8A; --a2:#FF5C8A">
+    <h2>C · Fuchsia seul</h2>
+    <p>Une seule couleur en plus, plus sobre : fuchsia pour l’onglet actif, les encadrés, la progression et les compteurs.</p>
+    <div class="swatches"><div class="sw" style="background:#2C1511;color:#F3E5E2">brun</div><div class="sw" style="background:#F3E5E2">rose</div><div class="sw" style="background:#5BC0D2">cyan</div><div class="sw" style="background:#FF5C8A">#FF5C8A</div></div>
+    <div class="phone"><div class="screen">
+      <div class="h">Réviser</div><div class="sub">Mercredi 9 décembre</div>
+      <span class="badge" style="background:var(--a2)">12 à réviser</span>
+      <div class="card" style="background:var(--a1)"><span class="badge" style="background:var(--pink)">Question 1 / 4</span><div class="q">Quelle forme prend la courbe de l’oubli ?</div></div>
+      <div class="bar"><i style="background:var(--a1)"></i></div><br>
+      <div class="row"><span class="dot" style="background:var(--cyan)"></span><b>Pourquoi on oublie</b><span class="badge" style="background:var(--a2)">Rappels à régler</span></div>
+    </div>
+    <div class="tabs">
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Accueil</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>Apprendre</div>
+      <div class="tab on" style="background:var(--a1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Réviser</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Importer</div>
+    </div></div>
+  </section>
+</div>
+</body>
+</html>

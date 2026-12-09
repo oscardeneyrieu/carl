@@ -44,7 +44,13 @@ function answer(result: AnswerResult, onAnswer: (result: AnswerResult) => void) 
  * « Voir la réponse » occupe exactement la place des deux boutons de réponse :
  * le pouce ne bouge jamais. « Je ne savais pas » est toujours à gauche.
  */
-export function AnswerBar({ revealed, onReveal, onAnswer, disabled = false, respectBottomInset = true }: AnswerBarProps) {
+export function AnswerBar({
+  revealed,
+  onReveal,
+  onAnswer,
+  disabled = false,
+  respectBottomInset = true,
+}: AnswerBarProps) {
   const barStyles = useBarStyles();
   const insets = useSafeAreaInsets();
   const bottomPadding = respectBottomInset ? Math.max(insets.bottom, spacing.md) : spacing.md;
@@ -60,6 +66,7 @@ export function AnswerBar({ revealed, onReveal, onAnswer, disabled = false, resp
             icon="cross"
             title="Je ne savais pas"
             disabled={disabled}
+            haptic={false}
             onPress={() => answer('unknown', onAnswer)}
           />
           <Button
@@ -69,6 +76,7 @@ export function AnswerBar({ revealed, onReveal, onAnswer, disabled = false, resp
             icon="check"
             title="Je savais"
             disabled={disabled}
+            haptic={false}
             onPress={() => answer('known', onAnswer)}
           />
         </>

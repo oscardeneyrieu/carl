@@ -3,13 +3,21 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AnswerBar, EmptyState, ProgressBar, QuestionCard, ScreenHeader } from '@/components/ui';
 import { getDb } from '@/db/client';
-import { listDueQuestions, nextReviewDate, recordReview, type DueQuestion } from '@/db/repositories';
+import {
+  listDocuments,
+  listDueQuestions,
+  nextReviewDate,
+  recordReview,
+  type DocumentSummary,
+  type DueQuestion,
+} from '@/db/repositories';
 import { useFocusedQuery } from '@/db/use-focused-query';
 import { refreshReminders } from '@/features/reminders/use-reminders';
 import { reminderBody } from '@/lib/reminders';
 import { formatReviewDay } from '@/lib/time';
 import { layout, spacing } from '@/theme';
 
+import { RemindersList } from './reminders-list';
 import { useReviewSession, type ReviewSession } from './use-review-session';
 
 const styles = StyleSheet.create({
@@ -22,12 +30,13 @@ interface ReviewOverview {
   due: DueQuestion[];
   next: Date | null;
   now: Date;
+  documents: DocumentSummary[];
 }
 
 function readOverview(): ReviewOverview {
   const db = getDb();
   const now = new Date();
-  return { due: listDueQuestions(db, now), next: nextReviewDate(db, now), now };
+  return { due: listDueQuestions(db, now), next: nextReviewDate(db, now), now, documents: listDocuments(db) };
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {
@@ -36,7 +45,8 @@ function plural(count: number, singular: string, pluralForm: string): string {
 
 /** Phrase de la prochaine révision, ou de l'absence de révision prévue. */
 export function nextReviewSentence(next: Date | null, now: Date): string {
-  if (!next) return 'Aucune révision n’est prévue : lis une partie dans Apprendre pour en programmer.';
+  if (!next)
+    return 'Aucune révision n’est prévue : lis un document dans Apprendre, puis mets en place ses rappels ici.';
   return `Prochaine révision ${formatReviewDay(next, now)}.`;
 }
 
@@ -109,6 +119,7 @@ export function ReviewScreen() {
       ) : overview.due.length > 0 ? (
         <EmptyState
           icon="review"
+          tone="highlight"
           title={reminderBody(overview.due.length)}
           message="Dans le désordre. Une question sue revient de plus en plus tard ; une question ratée revient demain."
           actionLabel="Commencer la révision"
@@ -121,6 +132,7 @@ export function ReviewScreen() {
           message={nextReviewSentence(overview.next, overview.now)}
         />
       )}
+      {session.status === 'finished' ? null : <RemindersList documents={overview.documents} />}
     </ScrollView>
   );
 }

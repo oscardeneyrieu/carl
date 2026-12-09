@@ -2,7 +2,7 @@
 
 Deux méthodes, selon que le PC reste allumé ou non. La clé Anthropic reste toujours côté serveur : elle n'est jamais dans l'app.
 
-## Méthode 1 — le PC reste allumé (la plus simple, rien à créer)
+## Méthode 1 — le PC reste allumé
 
 Le PC sert l'app et les routes `/api` comme d'habitude, mais par un tunnel Internet : le téléphone n'a plus besoin d'être sur le même Wi-Fi.
 
@@ -12,7 +12,17 @@ Le PC sert l'app et les routes `/api` comme d'habitude, mais par un tunnel Inter
    npm.cmd run start:tunnel
    ```
 
-   La première fois, Expo propose d'installer `@expo/ngrok` : accepte.
+   Depuis le SDK 58, ce tunnel demande d'être connecté à un compte Expo (`npx.cmd expo login`, à faire toi-même). Sans compte, passe par ngrok :
+
+   ```powershell
+   npm.cmd install --no-save @expo/ngrok@^4.1.0
+   ```
+
+   ```powershell
+   npx.cmd expo start --tunnel ngrok
+   ```
+
+   L'installation locale (`--no-save`) contourne un défaut de Windows où Expo ne trouve pas ngrok installé globalement ; un prochain `npm install` la retire, il suffit alors de la relancer.
 2. Expo affiche un QR code et une adresse `exp://….exp.direct`.
    - **QR code** : scanne-le avec l'appareil photo (iPhone) ou depuis Expo Go (Android).
    - **Lien** : envoie-toi l'adresse `exp://…` (mail, note, message), puis touche-la sur le téléphone. Expo Go s'ouvre.

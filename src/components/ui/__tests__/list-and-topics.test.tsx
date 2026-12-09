@@ -51,6 +51,20 @@ describe('ListItem et ListSection', () => {
     expect(screen.getByText('Histoire de la monnaie')).toBeOnTheScreen();
   });
 
+  test('vibre à l’appui confirmé d’une ligne touchable', async () => {
+    const { selectionAsync } = jest.requireMock<typeof import('expo-haptics')>('expo-haptics');
+    jest.mocked(selectionAsync).mockClear();
+    const onPress = jest.fn();
+    await renderWithTheme(<ListItem title="Chimie" onPress={onPress} />);
+
+    await fireEvent(screen.getByRole('button', { name: 'Chimie' }), 'pressIn');
+    expect(selectionAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Chimie' }));
+
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   test('l’appui long est transmis', async () => {
     const onLongPress = jest.fn();
     await renderWithTheme(<ListItem title="Biologie" onLongPress={onLongPress} />);
@@ -65,7 +79,13 @@ describe('EmptyState', () => {
   test('propose l’action quand elle est fournie', async () => {
     const onAction = jest.fn();
     await renderWithTheme(
-      <EmptyState icon="check" title="Rien à réviser" message="Prochaine révision demain." actionLabel="Importer" onAction={onAction} />,
+      <EmptyState
+        icon="check"
+        title="Rien à réviser"
+        message="Prochaine révision demain."
+        actionLabel="Importer"
+        onAction={onAction}
+      />,
     );
 
     await fireEvent.press(screen.getByRole('button', { name: 'Importer' }));

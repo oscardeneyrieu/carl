@@ -3,9 +3,10 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { borders, createThemedStyles, durations, easings, radius, spacing } from '@/theme';
+import { borders, createThemedStyles, durations, easings, radius, spacing, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
+import { Icon } from './icon';
 
 type Face = 'recto' | 'verso';
 
@@ -26,6 +27,8 @@ const FADE_TIMING = { duration: durations.fade, easing: easings.out };
 const EDGE_ON = 90;
 /** Profondeur de la perspective du retournement (pt). */
 const PERSPECTIVE = 1000;
+/** Place minimale de la zone réponse : de quoi afficher « Réponse cachée » au recto. */
+const ANSWER_MIN_HEIGHT = 56;
 const LONG_PRESS_ACTIONS = [{ name: 'longpress', label: 'Modifier ou supprimer' }];
 
 const styles = StyleSheet.create({
@@ -37,16 +40,30 @@ const styles = StyleSheet.create({
   },
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   metaTopic: { flexShrink: 1 },
-  answer: { borderTopWidth: borders.rule, borderStyle: 'dashed', paddingTop: spacing.lg },
+  answer: { borderTopWidth: borders.rule, borderStyle: 'dashed', paddingTop: spacing.lg, minHeight: ANSWER_MIN_HEIGHT },
+  /** La réponse occupe déjà sa place au recto, invisible : la fiche ne change pas de taille. */
+  answerHidden: { opacity: 0 },
+  answerCover: {
+    ...StyleSheet.absoluteFill,
+    top: spacing.lg,
+    flexDirection: 'row',
+    // En haut de la zone : sous une longue réponse masquée, le repère reste près de la question.
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
 });
 
 const useCardStyles = createThemedStyles((c) => ({
-  card: { backgroundColor: c.background, borderColor: c.text },
-  answer: { borderTopColor: c.lineStrong },
+  card: { backgroundColor: c.accent, borderColor: c.onAccent },
+  answer: { borderTopColor: c.onAccent },
+  ink: { color: c.onAccent },
 }));
 
 /**
- * La fiche question de « Relevé » : un cadre au trait de 2 pt.
+ * La fiche question : une surface violette au trait de 2 pt, texte brun.
+ * Sa taille est fixée dès le recto (la place de la réponse est réservée, masquée par
+ * « Réponse cachée ») : rien ne bouge ni ne défile quand on la retourne.
  * Elle se retourne (rotateY, 2 × 150 ms) quand `revealed` change ; le verso garde
  * la question au-dessus de la réponse. Fondu simple si les animations sont réduites.
  *
@@ -56,6 +73,7 @@ const useCardStyles = createThemedStyles((c) => ({
  */
 export function QuestionCard({ question, answer, revealed, topicName, stepLabel, onLongPress }: QuestionCardProps) {
   const cardStyles = useCardStyles();
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const target: Face = revealed ? 'verso' : 'recto';
   const [face, setFace] = useState<Face>(target);
@@ -109,20 +127,43 @@ export function QuestionCard({ question, answer, revealed, topicName, stepLabel,
     <Animated.View style={[styles.card, cardStyles.card, animatedStyle]}>
       {topicName || stepLabel ? (
         <View style={styles.meta}>
-          <AppText variant="caption" tone="secondary" style={styles.metaTopic}>
+          <AppText variant="caption" style={[styles.metaTopic, cardStyles.ink]}>
             {topicName}
           </AppText>
-          {stepLabel ? <AppText variant="headline">{stepLabel}</AppText> : null}
+          {stepLabel ? (
+            <AppText variant="headline" style={cardStyles.ink}>
+              {stepLabel}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
-      <AppText variant="question">{question}</AppText>
-      {showAnswer ? (
-        <View style={[styles.answer, cardStyles.answer]}>
-          <AppText variant="answer" selectable>
+      <AppText variant="question" style={cardStyles.ink}>
+        {question}
+      </AppText>
+      <View style={[styles.answer, cardStyles.answer]}>
+        <View
+          style={showAnswer ? null : styles.answerHidden}
+          accessibilityElementsHidden={!showAnswer}
+          importantForAccessibility={showAnswer ? 'auto' : 'no-hide-descendants'}
+        >
+          <AppText variant="answer" selectable={showAnswer} style={cardStyles.ink}>
             {answer}
           </AppText>
         </View>
-      ) : null}
+        {showAnswer ? null : (
+          <View
+            style={styles.answerCover}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Icon name="eye" size={20} color={colors.onAccent} />
+            <AppText variant="headline" style={cardStyles.ink}>
+              Réponse cachée
+            </AppText>
+          </View>
+        )}
+      </View>
     </Animated.View>
   );
 
