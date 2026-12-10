@@ -42,6 +42,8 @@ export const typeScale = {
   answer: { fontFamily: fontFamilies.reading, fontSize: 18, lineHeight: 28 },
   /** Titre d'une partie en lecture. */
   readingTitle: { fontFamily: fontFamilies.readingStrong, fontSize: 24, lineHeight: 30 },
+  /** Intertitre dans le texte d'une partie (titre Markdown). */
+  readingHeading: { fontFamily: fontFamilies.readingStrong, fontSize: 21, lineHeight: 27 },
   /** Texte de lecture : 18 pt, interligne 1,6. */
   reading: { fontFamily: fontFamilies.reading, fontSize: 18, lineHeight: 29 },
 } as const satisfies Record<string, TextStyle>;

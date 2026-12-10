@@ -4,7 +4,7 @@ import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ChoiceGroup, ScreenHeader, type ChoiceOption } from '@/components/ui';
 import { getDb } from '@/db/client';
-import { addDemoLibrary } from '@/db/demo-library';
+import { addDemoLibrary, DEMO_LIBRARY_SIZE } from '@/db/demo-library';
 import { getSettings, updateSettings, type SettingsUpdate } from '@/db/repositories';
 import type { Granularity, Settings, ThemeSetting } from '@/db/schema';
 import {
@@ -45,6 +45,9 @@ export function permissionNote(status: NotificationStatus | null): string | null
       return null;
   }
 }
+
+/** Ce que contient la bibliothèque de test. */
+const DEMO_LIBRARY_DESCRIPTION = `${DEMO_LIBRARY_SIZE.documents} documents dans ${DEMO_LIBRARY_SIZE.topics} sujets reliés, à divers stades : de quoi voir le réseau se ramifier. Un nouvel appui ajoute seulement ceux qui manquent.`;
 
 /** Phrase après « Ajouter des documents de test ». */
 export function demoLibraryMessage(added: number): string {
@@ -177,9 +180,7 @@ export function SettingsScreen() {
         <AppText variant="headline" accessibilityRole="header">
           Documents de test
         </AppText>
-        <AppText tone="secondary">
-          Seize documents dans six sujets reliés, à divers stades : de quoi voir le réseau se ramifier.
-        </AppText>
+        <AppText tone="secondary">{DEMO_LIBRARY_DESCRIPTION}</AppText>
         <Button title="Ajouter des documents de test" variant="outline" icon="add" onPress={addDemoDocuments} />
         {demoMessage ? (
           <AppText accessibilityLiveRegion="polite" selectable>

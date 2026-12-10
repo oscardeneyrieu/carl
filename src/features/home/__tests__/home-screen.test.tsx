@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 
 import {
   createDocument,
@@ -15,7 +15,7 @@ import type { CarlDb } from '@/db/types';
 import { dueLabel } from '@/features/home/due-badge';
 import { documentAccessibilityLabel } from '@/features/home/graph-labels';
 import { GraphLockProvider, useGraphLockState } from '@/features/home/graph-lock';
-import { HomeScreen } from '@/features/home/home-screen';
+import { HomeScreen, lockAnnouncement } from '@/features/home/home-screen';
 import { addDays } from '@/lib/time';
 import { mockRouter } from '@/test-utils/expo-router-mock';
 import { renderWithTheme } from '@/test-utils/render';
@@ -150,6 +150,7 @@ describe('HomeScreen', () => {
   });
 
   it('locks the graph so the finger can slide between sections, then unlocks it', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     seedNetwork();
     await renderWithTheme(<LockedHome />);
     await layOutGraph();
@@ -159,6 +160,7 @@ describe('HomeScreen', () => {
 
     expect(screen.getByText('glissement : oui')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Déverrouiller le graphe', selected: true })).toBeTruthy();
+    expect(announce).toHaveBeenLastCalledWith(lockAnnouncement(true));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Déverrouiller le graphe' }));
 

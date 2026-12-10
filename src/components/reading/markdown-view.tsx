@@ -12,7 +12,7 @@ const LIST_MARKER_WIDTH = 24;
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  heading: { ...typeScale.readingTitle, fontSize: 21, lineHeight: 27 },
+  heading: typeScale.readingHeading,
   bold: { fontFamily: fontFamilies.readingStrong },
   italic: { fontStyle: 'italic' },
   list: { gap: spacing.sm },

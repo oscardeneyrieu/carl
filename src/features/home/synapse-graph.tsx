@@ -185,6 +185,7 @@ export function SynapseGraph({
             <GraphCanvas layout={laidOut} viewport={viewport} pulse={pulse} opacity={opacity} animate={!reduceMotion} />
             <GraphLabels
               layout={laidOut}
+              width={size.width}
               viewport={viewport}
               onOpenDocument={onOpenDocument}
               onOpenTopic={onOpenTopic}

@@ -1,6 +1,6 @@
 # Carl — plan du MVP (à reprendre dans une nouvelle session)
 
-## État au 2026-12-09 — reprise à l'étape 5
+## État au 2026-12-10 — MVP terminé (étapes 0 à 5)
 
 Dépôt public https://github.com/oscardeneyrieu/carl, branche `main`. Journal des étapes : `.claude/checkpoints.log`.
 
@@ -12,7 +12,7 @@ Dépôt public https://github.com/oscardeneyrieu/carl, branche `main`. Journal d
 | 3. Import PDF / PowerPoint, analyse du document, encadrés de questions, curseurs des rappels | fait | `741c708` |
 | Retours après essai sur téléphone : palette B, barre flottante, glissement entre sections, fiche de taille fixe, rappels dans Réviser | fait | `61d56b6` |
 | 4. Graphe d'accueil « synapses » (Skia + d3-force), page sujet, « Réviser ce sujet » | fait | voir `.claude/checkpoints.log` |
-| **5. Polish** | **à faire** | |
+| 5. Polish : noms de sujets sans chevauchement, verrou du graphe, bibliothèque de test étendue, audit design system | fait | voir `.claude/checkpoints.log` |
 
 État vérifié au dernier commit : `tsc` et `expo lint` propres, tous les tests Jest passent, couverture des lignes ≈ 93 %.
 
@@ -24,15 +24,23 @@ Dépôt public https://github.com/oscardeneyrieu/carl, branche `main`. Journal d
 - **Rendu** : `src/features/home/`. `synapse-graph.tsx` (gestes : deux doigts pour zoomer, un pour déplacer, double appui ou bouton « Recentrer »), `graph-canvas-skia.tsx` (dessin ; le thème n'entre pas dans le Canvas, les couleurs passent en props), `graph-labels.tsx` (noms des sujets au-dessus des membranes, titres et zones à toucher en vraies vues, taille de texte fixe ; les titres apparaissent en zoomant). Sur le web, `graph-canvas.web.tsx` charge CanvasKit depuis jsDelivr (version de `canvaskit-wasm`).
 - **Barre de menu (après l'étape 4)** : cinq onglets, l'Accueil au centre : Apprendre, Réviser, Accueil, Importer, Réglages (`src/app/(tabs)/_layout.tsx`, route initiale par `unstable_settings`). Les Réglages ont quitté l'en-tête du graphe, le bouton « + Importer » flottant aussi (l'onglet Importer est à côté).
 - **Verrou du graphe** : bouton cadenas en bas à droite du graphe. Déverrouillé (par défaut), le graphe prend le doigt ; verrouillé, il ne bouge plus (les neurones restent cliquables) et on glisse d'une section à l'autre. État dans `src/features/home/graph-lock.tsx`, gardé par le navigateur d'onglets ; sans graphe (réseau vide), le glissement reste toujours possible.
-- **Documents de test** : Réglages › « Ajouter des documents de test » charge seize documents dans six sujets reliés, à divers stades (`src/db/demo-library.ts`, contenu dans `demo-library-data.ts`). Un second appui n'ajoute rien.
+- **Documents de test** : Réglages › « Ajouter des documents de test » charge 30 documents dans 11 sujets reliés (sciences et sciences humaines), à divers stades (`src/db/demo-library.ts` ; contenu dans `demo-library-data.ts` et `demo-library-extra.ts`). Un nouvel appui ajoute seulement ceux qui manquent.
 - **Page sujet** : `/topic/[id]` ; « Réviser ce sujet » ouvre `/topic/review/[id]` (l'écran Réviser avec `topicId`).
 - **Galerie** : un graphe d'exemple (quatre sujets) pour juger le rendu sans rien importer. Le lien vers la galerie est passé dans les Réglages.
 - **Tests** : le dessin Skia est simulé dans les tests d'écran ; `jest.setup.ts` charge le setup de gesture-handler et donne un support vide à Worklets.
 
-### Pour l'étape 5 (polish)
+### Ce que fait l'étape 5 (polish)
 
-- Animations, états vides, mode sombre, accessibilité, audit design-system (skill design-system en mode audit).
-- Pistes notées pendant l'étape 4 : étiquettes de sujets qui peuvent se chevaucher sur un très grand réseau ; texte des titres de neurones au zoom maximal ; vérifier les gestes du graphe sur un vrai téléphone (Android et iOS).
+- **Noms de sujets** : `src/lib/label-collision.ts` calcule pour chaque nom l'échelle à partir de laquelle il ne recouvre plus un sujet plus gros (priorité au nombre de documents, puis au plus ancien). En vue d'ensemble, les noms qui se chevaucheraient sont masqués et apparaissent en fondu en zoomant ; ils ne sont jamais à moitié transparents. Chaque nom reste dans l'écran tout en touchant son amas.
+- **Verrou** : retour haptique et annonce au lecteur d'écran à chaque changement.
+- **Design system** : audit sans couleur en dur ; la taille de l'intertitre Markdown passe dans `typeScale.readingHeading`. Tous les écrans ont leur état vide.
+- **Captures** : `docs/captures/etape-5/`.
+
+### Pistes après le MVP
+
+
+- Vérifier au doigt, sur Android et iOS, les gestes du graphe et le glissement entre sections une fois le graphe verrouillé (les glissements simulés du navigateur ne déclenchent pas les gestes).
+- Sur un très grand réseau, les noms masqués ne se lisent qu'en zoomant : envisager une liste des sujets.
 
 ### Façon de travailler (rappel)
 
@@ -127,7 +135,7 @@ src/
 2. ✅ `lib/scheduler.ts` en TDD, Révision du jour, notifications locales quotidiennes + bouton de test.
 3. ✅ Import PDF / .pptx (refus propre des PDF scannés), détection + confirmation du sujet, granularité. Agent security-reviewer sur les routes API. Avec les ajouts du 2026-12-09 : analyse du document entier, encadrés de questions dans le texte, curseurs des rappels.
 4. ✅ Graphe d'accueil « synapses » Skia + d3-force : amas par sujet, zoom et déplacement, badge « N à réviser », bouton « + Importer », page sujet et « Réviser ce sujet ».
-5. **Prochaine.** Polish : animations, états vides, mode sombre, accessibilité, audit design-system.
+5. ✅ Polish : noms de sujets sans chevauchement et dans l’écran, verrou du graphe (haptique, annonce), bibliothèque de test de 30 documents, audit design system, mode clair et sombre vérifiés.
 
 Fin : README, `git init`, `gh repo view carl` puis `gh repo create carl` si besoin, **demander la visibilité (privé par défaut)** avant le push. Ne jamais commiter `.env` ni de clé.
 

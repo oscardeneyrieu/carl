@@ -76,3 +76,9 @@ export function addDemoLibrary(db: CarlDb, now: Date): number {
     return added;
   });
 }
+
+/** Taille de la bibliothèque de test, annoncée dans les Réglages. */
+export const DEMO_LIBRARY_SIZE = {
+  topics: DEMO_LIBRARY.length,
+  documents: DEMO_LIBRARY.reduce((total, topic) => total + topic.documents.length, 0),
+};

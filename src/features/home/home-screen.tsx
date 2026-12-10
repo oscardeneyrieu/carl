@@ -1,6 +1,7 @@
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EmptyState, ScreenHeader } from '@/components/ui';
 import { getDb } from '@/db/client';
@@ -24,6 +25,13 @@ const styles = StyleSheet.create({
 const openImport = () => router.navigate('/import');
 const openReview = () => router.navigate('/review');
 const openDocument = (id: number) => router.push({ pathname: '/document/[id]', params: { id: String(id) } });
+/** Annonce lue par le lecteur d'écran quand le verrou change. */
+export function lockAnnouncement(locked: boolean): string {
+  return locked
+    ? 'Graphe verrouillé : glisse à gauche ou à droite pour changer de section.'
+    : 'Graphe déverrouillé : un doigt le déplace, deux doigts zooment.';
+}
+
 const openTopic = (id: number) => router.push({ pathname: '/topic/[id]', params: { id: String(id) } });
 
 /** Ce qui attend, en haut à droite ; les Réglages ont leur onglet dans la barre de menu. */
@@ -67,7 +75,12 @@ export function HomeScreen() {
         onOpenDocument={openDocument}
         onOpenTopic={openTopic}
         locked={locked}
-        onToggleLock={() => setLocked(!locked)}
+        onToggleLock={() => {
+          const next = !locked;
+          setLocked(next);
+          Haptics.selectionAsync().catch(() => undefined);
+          AccessibilityInfo.announceForAccessibility(lockAnnouncement(next));
+        }}
       />
     </View>
   );

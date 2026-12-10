@@ -1,29 +1,10 @@
-import type { NewPart } from './repositories';
+import { DEMO_LIBRARY_EXTRA } from './demo-library-extra';
+import type { DemoTopic } from './demo-library-types';
 
-/**
- * Avancement d'un document de test :
- * - `unread` : jamais ouvert ;
- * - `due` : lu il y a trois jours, ses questions attendent une révision ;
- * - `read` : lu aujourd'hui, première révision demain ;
- * - `known` : lu puis réussi une fois, prochaine révision dans une semaine.
- */
-export type DemoProgress = 'unread' | 'due' | 'read' | 'known';
+export type { DemoDocument, DemoProgress, DemoTopic } from './demo-library-types';
 
-export interface DemoDocument {
-  title: string;
-  progress: DemoProgress;
-  parts: readonly NewPart[];
-}
-
-export interface DemoTopic {
-  name: string;
-  /** Sujets proches : les liens entre amas du graphe. */
-  related: readonly string[];
-  documents: readonly DemoDocument[];
-}
-
-/** Bibliothèque de test : plusieurs sujets reliés, pour voir le réseau se ramifier. */
-export const DEMO_LIBRARY: readonly DemoTopic[] = [
+/** Premier lot : neurosciences, mémoire, sommeil, biologie, astronomie, physique. */
+const DEMO_LIBRARY_SCIENCES: readonly DemoTopic[] = [
   {
     name: 'Neurosciences',
     related: ['Mémoire', 'Biologie cellulaire', 'Sommeil'],
@@ -385,3 +366,6 @@ export const DEMO_LIBRARY: readonly DemoTopic[] = [
     ],
   },
 ];
+
+/** Bibliothèque de test : plusieurs sujets reliés, pour voir le réseau se ramifier. */
+export const DEMO_LIBRARY: readonly DemoTopic[] = [...DEMO_LIBRARY_SCIENCES, ...DEMO_LIBRARY_EXTRA];
